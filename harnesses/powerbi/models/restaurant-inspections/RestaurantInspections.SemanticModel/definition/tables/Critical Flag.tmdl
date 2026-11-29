@@ -1,0 +1,19 @@
+table 'Critical Flag'
+
+	column 'Critical Flag'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Critical Flag
+		sortByColumn: 'Critical Flag Sort'
+
+	column 'Critical Flag Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Critical Flag Sort
+
+	partition 'Critical Flag' = m
+		mode: import
+		source = #table(type table [Critical Flag = text, Critical Flag Sort = Int64.Type], {{"Critical", 1}, {"Not critical", 2}})

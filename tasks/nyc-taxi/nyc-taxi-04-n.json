@@ -1,0 +1,220 @@
+{
+ "id": "nyc-taxi-04-n",
+ "model": "nyc-taxi",
+ "split": "dev",
+ "question": "How did taxi pickups in January 2025 compare with January 2024 in each borough?",
+ "format": "Answer columns, in order: pickup_borough, trips, trips_prior_year, yoy_change (a fraction: 0.25 = +25%).",
+ "columns": [
+  "pickup_borough",
+  "trips",
+  "trips_prior_year",
+  "yoy_change"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "count",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Every pickup borough in the zone lookup, including EWR, Unknown and N/A",
+   "sql": "WITH b AS (\n  SELECT z.pickup_borough AS borough,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND DATE '2025-01-31') AS trips,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2024-01-01' AND DATE '2024-01-31') AS trips_prior_year\n  FROM trips t JOIN pickup_zone z ON z.pickup_location_id = t.pickup_location_id\n  GROUP BY 1)\nSELECT borough AS pickup_borough, trips, trips_prior_year, (trips - trips_prior_year) / trips_prior_year AS yoy_change\nFROM b  ORDER BY 1",
+   "rows": [
+    [
+     "Bronx",
+     14741,
+     6905,
+     1.1348298334540188
+    ],
+    [
+     "Brooklyn",
+     66070,
+     25258,
+     1.6158048934990894
+    ],
+    [
+     "EWR",
+     377,
+     295,
+     0.27796610169491526
+    ],
+    [
+     "Manhattan",
+     3089260,
+     2646942,
+     0.167105286024401
+    ],
+    [
+     "N/A",
+     1380,
+     1658,
+     -0.16767189384800965
+    ],
+    [
+     "Queens",
+     294981,
+     273126,
+     0.0800180136640232
+    ],
+    [
+     "Staten Island",
+     256,
+     72,
+     2.5555555555555554
+    ],
+    [
+     "Unknown",
+     8141,
+     10361,
+     -0.2142650323327864
+    ]
+   ]
+  },
+  {
+   "reading": "Named places only: Unknown and N/A dropped, EWR (Newark Airport) kept",
+   "sql": "WITH b AS (\n  SELECT z.pickup_borough AS borough,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND DATE '2025-01-31') AS trips,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2024-01-01' AND DATE '2024-01-31') AS trips_prior_year\n  FROM trips t JOIN pickup_zone z ON z.pickup_location_id = t.pickup_location_id\n  GROUP BY 1)\nSELECT borough AS pickup_borough, trips, trips_prior_year, (trips - trips_prior_year) / trips_prior_year AS yoy_change\nFROM b WHERE borough NOT IN ('Unknown', 'N/A') ORDER BY 1",
+   "rows": [
+    [
+     "Bronx",
+     14741,
+     6905,
+     1.1348298334540188
+    ],
+    [
+     "Brooklyn",
+     66070,
+     25258,
+     1.6158048934990894
+    ],
+    [
+     "EWR",
+     377,
+     295,
+     0.27796610169491526
+    ],
+    [
+     "Manhattan",
+     3089260,
+     2646942,
+     0.167105286024401
+    ],
+    [
+     "Queens",
+     294981,
+     273126,
+     0.0800180136640232
+    ],
+    [
+     "Staten Island",
+     256,
+     72,
+     2.5555555555555554
+    ]
+   ]
+  },
+  {
+   "reading": "The five boroughs only (EWR, Unknown and N/A dropped)",
+   "sql": "WITH b AS (\n  SELECT z.pickup_borough AS borough,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND DATE '2025-01-31') AS trips,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2024-01-01' AND DATE '2024-01-31') AS trips_prior_year\n  FROM trips t JOIN pickup_zone z ON z.pickup_location_id = t.pickup_location_id\n  GROUP BY 1)\nSELECT borough AS pickup_borough, trips, trips_prior_year, (trips - trips_prior_year) / trips_prior_year AS yoy_change\nFROM b WHERE borough IN ('Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island') ORDER BY 1",
+   "rows": [
+    [
+     "Bronx",
+     14741,
+     6905,
+     1.1348298334540188
+    ],
+    [
+     "Brooklyn",
+     66070,
+     25258,
+     1.6158048934990894
+    ],
+    [
+     "Manhattan",
+     3089260,
+     2646942,
+     0.167105286024401
+    ],
+    [
+     "Queens",
+     294981,
+     273126,
+     0.0800180136640232
+    ],
+    [
+     "Staten Island",
+     256,
+     72,
+     2.5555555555555554
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "By drop-off borough (wrong: the question is about pickups)",
+   "sql": "WITH b AS (\n  SELECT z.dropoff_borough AS borough,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND DATE '2025-01-31') AS trips,\n         count(*) FILTER (WHERE t.pickup_date BETWEEN DATE '2024-01-01' AND DATE '2024-01-31') AS trips_prior_year\n  FROM trips t JOIN dropoff_zone z ON z.dropoff_location_id = t.dropoff_location_id\n  GROUP BY 1)\nSELECT borough AS pickup_borough, trips, trips_prior_year, (trips - trips_prior_year) / trips_prior_year AS yoy_change\nFROM b  ORDER BY 1",
+   "rows": [
+    [
+     "Bronx",
+     22728,
+     17751,
+     0.28037857022139595
+    ],
+    [
+     "Brooklyn",
+     140987,
+     107217,
+     0.3149687083205089
+    ],
+    [
+     "EWR",
+     6873,
+     7176,
+     -0.04222408026755853
+    ],
+    [
+     "Manhattan",
+     3116963,
+     2656745,
+     0.17322625995343927
+    ],
+    [
+     "N/A",
+     12086,
+     11967,
+     0.009944012701596056
+    ],
+    [
+     "Queens",
+     162892,
+     146988,
+     0.10819930878711187
+    ],
+    [
+     "Staten Island",
+     701,
+     659,
+     0.0637329286798179
+    ],
+    [
+     "Unknown",
+     11976,
+     16114,
+     -0.25679533325058956
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "prior-period",
+  "group-by",
+  "ratio"
+ ],
+ "tier": 3,
+ "notes": "Data: TLC's 13 monthly yellow-taxi files, January 2024 to January 2025, combined and kept by pickup time from 1 Jan 2024 to the end of 31 Jan 2025: 44,644,891 trips. A trip's month and day are its pickup date. Borough is the pickup zone's borough from the zone lookup (trips whose zone id is not in the lookup are left out). January 2025 totals 3,475,206 trips and January 2024 2,964,617; change = (2025 - 2024) / 2024. Keeping or dropping the Unknown, N/A and EWR rows are all accepted.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,263 @@
+table 'Fact Event'
+
+	measure Events = COUNTROWS ( 'Fact Event' )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure Episodes = DISTINCTCOUNT ( 'Fact Event'[Episode ID] )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'States in scope' = DISTINCTCOUNT ( 'Fact Event'[State] )
+		formatString: 0
+		displayFolder: Volume
+
+	measure 'Property damage' = SUM ( 'Fact Event'[Property Damage USD] )
+		formatString: \$#,0
+		displayFolder: Loss
+
+	measure 'Crop damage' = SUM ( 'Fact Event'[Crop Damage USD] )
+		formatString: \$#,0
+		displayFolder: Loss
+
+	measure 'Total damage' = SUMX ( 'Fact Event', COALESCE ( 'Fact Event'[Property Damage USD], 0 ) + COALESCE ( 'Fact Event'[Crop Damage USD], 0 ) )
+		formatString: \$#,0
+		displayFolder: Loss
+
+	measure 'Events with property damage' = CALCULATE ( [Events], KEEPFILTERS ( 'Fact Event'[Property Damage USD] > 0 ) )
+		formatString: #,0
+		displayFolder: Loss
+
+	measure 'Damage per event' = DIVIDE ( [Total damage], [Events] )
+		formatString: \$#,0
+		displayFolder: Loss
+
+	measure Deaths = SUMX ( 'Fact Event', COALESCE ( 'Fact Event'[Deaths Direct], 0 ) + COALESCE ( 'Fact Event'[Deaths Indirect], 0 ) )
+		formatString: #,0
+		displayFolder: Deaths
+
+	measure 'Direct deaths' = SUM ( 'Fact Event'[Deaths Direct] )
+		formatString: #,0
+		displayFolder: Deaths
+
+	measure 'Indirect deaths' = SUM ( 'Fact Event'[Deaths Indirect] )
+		formatString: #,0
+		displayFolder: Deaths
+
+	measure Injuries = SUMX ( 'Fact Event', COALESCE ( 'Fact Event'[Injuries Direct], 0 ) + COALESCE ( 'Fact Event'[Injuries Indirect], 0 ) )
+		formatString: #,0
+		displayFolder: Deaths
+
+	measure 'Events with a death' = COUNTROWS ( FILTER ( 'Fact Event', COALESCE ( 'Fact Event'[Deaths Direct], 0 ) + COALESCE ( 'Fact Event'[Deaths Indirect], 0 ) > 0 ) )
+		formatString: #,0
+		displayFolder: Deaths
+
+	measure Tornadoes = CALCULATE ( [Events], KEEPFILTERS ( 'Event Type'[Event Type] = "Tornado" ) )
+		formatString: #,0
+		displayFolder: Tornado
+
+	measure 'EF2 or stronger' = CALCULATE ( [Tornadoes], KEEPFILTERS ( 'Tornado Scale'[Scale Number] >= 2 ) )
+		formatString: #,0
+		displayFolder: Tornado
+
+	measure 'Tornado path miles' = CALCULATE ( SUM ( 'Fact Event'[Tornado Length Miles] ), KEEPFILTERS ( 'Event Type'[Event Type] = "Tornado" ) )
+		formatString: #,0.0
+		displayFolder: Tornado
+
+	measure 'Average magnitude' =
+			IF (
+				CALCULATE ( DISTINCTCOUNT ( 'Fact Event'[Event Type] ) ) = 1,
+				AVERAGE ( 'Fact Event'[Magnitude] )
+			)
+		formatString: 0.00
+		displayFolder: Magnitude
+
+	measure 'Events YTD' = IF ( MIN ( 'Date'[Date] ) <= [Last Begin Date], TOTALYTD ( [Events], 'Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Property damage YTD' = IF ( MIN ( 'Date'[Date] ) <= [Last Begin Date], TOTALYTD ( [Property damage], 'Date'[Date] ) )
+		formatString: \$#,0
+		displayFolder: Time
+
+	measure 'Events prior year' =
+			VAR LastDay = [Last Begin Date]
+			RETURN
+				CALCULATE ( [Events], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Events YoY %' = IF ( NOT ISBLANK ( [Events] ), DIVIDE ( [Events] - [Events prior year], [Events prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Property damage prior year' =
+			VAR LastDay = [Last Begin Date]
+			RETURN
+				CALCULATE ( [Property damage], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: \$#,0
+		displayFolder: Time
+
+	measure 'Property damage YoY %' = IF ( NOT ISBLANK ( [Property damage] ), DIVIDE ( [Property damage] - [Property damage prior year], [Property damage prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Last Begin Date' = CALCULATE ( MAX ( 'Fact Event'[Begin Date] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Audit
+
+	measure 'Blank property cells' = CALCULATE ( [Events], KEEPFILTERS ( ISBLANK ( 'Fact Event'[Property Damage USD] ) ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'File vintage' = CALCULATE ( MAX ( 'Fact Event'[File Built] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		displayFolder: Audit
+
+	measure Citation = "Source: NOAA National Centers for Environmental Information, Storm Events Database, bulk CSV vintage c" & FORMAT ( [File vintage], "yyyymmdd" ) & ". Public domain."
+		formatString: @
+		displayFolder: About
+
+	column 'Event ID'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Event ID
+
+	column 'Episode ID'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Episode ID
+
+	column 'Begin Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Begin Date
+
+	column 'End Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: End Date
+
+	column State
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: State
+
+	column 'Event Type'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Event Type
+
+	column 'CZ Type'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: CZ Type
+
+	column 'CZ Name'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: CZ Name
+
+	column 'Property Damage USD'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0
+		summarizeBy: none
+		sourceColumn: Property Damage USD
+
+	column 'Crop Damage USD'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0
+		summarizeBy: none
+		sourceColumn: Crop Damage USD
+
+	column 'Deaths Direct'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Deaths Direct
+
+	column 'Deaths Indirect'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Deaths Indirect
+
+	column 'Injuries Direct'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Injuries Direct
+
+	column 'Injuries Indirect'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Injuries Indirect
+
+	column 'Tornado Scale'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Tornado Scale
+
+	column 'Tornado Length Miles'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: Tornado Length Miles
+
+	column 'Tornado Width Yards'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Tornado Width Yards
+
+	column Magnitude
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: Magnitude
+
+	column 'File Built'
+		dataType: dateTime
+		isHidden
+		isAvailableInMdx: false
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: File Built
+
+	partition 'Fact Event' = m
+		mode: import
+		source = Table.SelectColumns(StormDetails, {"Event ID", "Episode ID", "Begin Date", "End Date", "State", "Event Type", "CZ Type", "CZ Name", "Property Damage USD", "Crop Damage USD", "Deaths Direct", "Deaths Indirect", "Injuries Direct", "Injuries Indirect", "Tornado Scale", "Tornado Length Miles", "Tornado Width Yards", "Magnitude", "File Built"})

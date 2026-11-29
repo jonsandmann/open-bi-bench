@@ -1,0 +1,53 @@
+{
+ "id": "nyc-taxi-01-n",
+ "model": "nyc-taxi",
+ "split": "dev",
+ "question": "How many taxi pickups did we have at the airports in August 2024?",
+ "format": "Answer column: airport_pickups (a count of trips).",
+ "columns": [
+  "airport_pickups"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Pickups at JFK, LaGuardia and Newark (zones 132, 138 and 1), August 2024",
+   "sql": "SELECT count(*) AS airport_pickups FROM trips t JOIN date d ON d.date = t.pickup_date\nWHERE t.pickup_location_id IN (1, 132, 138) AND d.year_month_number = 202408",
+   "rows": [
+    [
+     286750
+    ]
+   ]
+  },
+  {
+   "reading": "Pickups at the two New York airports only (JFK and LaGuardia; Newark is in New Jersey)",
+   "sql": "SELECT count(*) AS airport_pickups FROM trips t JOIN date d ON d.date = t.pickup_date\nWHERE t.pickup_location_id IN (132, 138) AND d.year_month_number = 202408",
+   "rows": [
+    [
+     286174
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Drop-offs at the airports (wrong: the question asks about pickups)",
+   "sql": "SELECT count(*) AS airport_pickups FROM trips t JOIN date d ON d.date = t.pickup_date\nWHERE t.dropoff_location_id IN (1, 132, 138) AND d.year_month_number = 202408",
+   "rows": [
+    [
+     85362
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter",
+  "lookup"
+ ],
+ "tier": 1,
+ "notes": "Data: TLC's 13 monthly yellow-taxi files, January 2024 to January 2025, combined and kept by pickup time from 1 Jan 2024 to the end of 31 Jan 2025: 44,644,891 trips. A trip's month and day are its pickup date. Airports are the zones JFK Airport (132), LaGuardia Airport (138) and Newark Airport (1, borough EWR). Newark is in New Jersey, so JFK and LaGuardia alone is also accepted.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

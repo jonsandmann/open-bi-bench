@@ -1,0 +1,397 @@
+version: 0.3.0.dev0
+name: city_finances
+description: 'US city finances read from each city''s own audited annual comprehensive financial report (ACFR): revenues,
+  expenses by function, net position, pension liability and general-fund balance for 61 US cities, each city''s latest fiscal
+  year and the prior year from the same report. Every figure cites its PDF and page. Data: huggingface.co/datasets/jonsandmann/city-finances
+  (CC0 1.0).'
+ai_context:
+  instructions: 'Compare cities on their latest report with year_position = ''Latest''; fiscal year is the year the fiscal
+    year ends in. Use one figure per metric (total_expenses, net_position ...), never figure_value across a total and its
+    parts. A city''s figures all come from one report: its Latest year plus that report''s Prior column. Net position is a
+    stock: never add two years. Per-resident figures divide by the population of the cities that report the figure.'
+datasets:
+- name: fact_figure
+  source: fact_figure
+  primary_key:
+  - row_id
+  description: 'One row per city x fiscal year x figure read from the city''s own audited annual comprehensive financial report
+    (ACFR): 4,285 rows, 61 cities, each city''s latest report and its prior-year column. Values are whole US dollars (the
+    release''s USD millions x 1,000,000). Lines add up only within one statement and only where the city''s sums passed; each
+    headline metric picks one figure, so never add a total to its parts.'
+  fields:
+  - name: row_id
+    expression:
+      sql: row_id
+    datatype: String
+    description: slug|fiscal year|figure id (plus |source label for *_other rows); unique.
+  - name: city_key
+    expression:
+      sql: city_key
+    datatype: String
+    description: Census FIPS place code, related to city.
+  - name: fiscal_year_end
+    expression:
+      sql: fiscal_year_end
+    datatype: Date
+    description: Last day of the fiscal year, related to fiscal_year_end. Its year is the fiscal year.
+    dimension:
+      is_time: true
+  - name: year_position
+    expression:
+      sql: year_position
+    datatype: String
+    description: Latest (the city's newest report) or Prior (that report's comparative column), related to year_position.
+  - name: figure_id
+    expression:
+      sql: figure_id
+    datatype: String
+    description: Figure id, related to figure.
+  - name: report_key
+    expression:
+      sql: report_key
+    datatype: String
+    description: City and fiscal year, related to report.
+  - name: source_label
+    expression:
+      sql: source_label
+    datatype: String
+    description: 'The row''s own label in the report (several summed: joined with +).'
+  - name: value_usd
+    expression:
+      sql: value_usd
+    datatype: Decimal
+    description: Value in US dollars (USD millions x 1,000,000, rounded).
+  - name: page
+    expression:
+      sql: page
+    datatype: Integer
+    description: PDF page (1-based page of the file, not the printed folio) the value was read from.
+  - name: extraction_method
+    expression:
+      sql: extraction_method
+    datatype: String
+    description: How the value was found (condensed-changes-in-net-position, statement-column-match, hand-read ...; /prior-year-column
+      for the comparative column).
+  - name: hand_checked
+    expression:
+      sql: hand_checked
+    datatype: Integer
+    description: 1 when the row was read against the PDF page and passed.
+- name: city
+  source: city
+  primary_key:
+  - city_key
+  description: 'The 69 cities: the 61 in the data plus 8 attempted whose reports are not in the public release (New York,
+    Philadelphia, Miami, Kent and Bothell: unreadable tables; Everett, Indianapolis and Omaha: read from MSRB EMMA, whose
+    terms forbid redistribution). Groups: the 50 largest US cities, nine Washington cities near Bellevue (Seattle, on both
+    lists, is a Top 50 city) and ten of the next 20 US cities.'
+  fields:
+  - name: city_key
+    expression:
+      sql: city_key
+    datatype: String
+    description: 7-digit Census FIPS place code (state 2 + place 5).
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: City and state, for example Seattle, WA. Consolidated governments (Louisville, Nashville) as a whole.
+  - name: state
+    expression:
+      sql: state
+    datatype: String
+    description: Two-letter postal code.
+  - name: population
+    expression:
+      sql: population
+    datatype: Integer
+    description: Census Vintage 2024 population estimate. Denominator of every per-resident figure.
+  - name: city_group
+    expression:
+      sql: city_group
+    datatype: String
+    description: Top 50 US city, Washington near Bellevue or Next 20 US city. One group per city.
+  - name: in_data
+    expression:
+      sql: in_data
+    datatype: Boolean
+    description: True when the city's report is in the data (61 of 69).
+  - name: table_sums_ok
+    expression:
+      sql: table_sums_ok
+    datatype: Boolean
+    description: 'True when every arithmetic check passed for the city (lines add to totals, both activity types, both years):
+      use the totals, not the lines, of the others.'
+- name: figure
+  source: figure
+  primary_key:
+  - figure_id
+  description: 'The 43 figures read from each report: the condensed Changes in Net Position and Net Position tables (primary
+    government total column) and two figures from the basic statements, in statement order.'
+  fields:
+  - name: figure_id
+    expression:
+      sql: figure_id
+    datatype: String
+    description: Figure id as stored on the fact, for example exp_public_safety.
+  - name: figure_label
+    expression:
+      sql: figure_label
+    datatype: String
+    description: Display label.
+  - name: statement
+    expression:
+      sql: statement
+    datatype: String
+    description: Revenues, Expenses, Net position or Basic statements.
+  - name: section
+    expression:
+      sql: section
+    datatype: String
+    description: 'Section within the statement: Total, Program revenues, General revenues: taxes, Governmental functions,
+      Business-type functions, By activity type, Components, Unplaced line and so on.'
+  - name: figure_order
+    expression:
+      sql: figure_order
+    datatype: Integer
+    description: Order of the figure in the statement.
+- name: report
+  source: report
+  primary_key:
+  - report_key
+  description: 'One row per city and fiscal year read: the report PDF each figure came from (for a Prior year, the next year''s
+    report and its comparative column).'
+  fields:
+  - name: report_key
+    expression:
+      sql: report_key
+    datatype: String
+    description: City FIPS place code and fiscal year, for example 5363000|2025.
+  - name: report_fiscal_year_end
+    expression:
+      sql: report_fiscal_year_end
+    datatype: Date
+    description: Last day of the fiscal year.
+    dimension:
+      is_time: true
+  - name: source_pdf
+    expression:
+      sql: source_pdf
+    datatype: String
+    description: URL of the report PDF the figures were read from.
+- name: year_position
+  source: year_position
+  primary_key:
+  - year_position
+  description: 'Which year of the city''s own report a figure is: Latest (the report''s fiscal year; FY2025 for most cities,
+    FY2024 for Bakersfield, Redmond and Stockton) or Prior (the same report''s comparative column). The safe way to compare
+    every city on its latest audited year.'
+  fields:
+  - name: year_position
+    expression:
+      sql: year_position
+    datatype: String
+    description: Latest or Prior.
+- name: fiscal_year_end
+  source: fiscal_year_end
+  primary_key:
+  - date
+  description: 'Fiscal-year-end calendar: one row per day from 1 January 2023 to 31 December 2025, related to each figure''s
+    fiscal year end (30 April, 30 June, 30 September or 31 December). Year here is the fiscal year (the year the fiscal year
+    ends in).'
+  fields:
+  - name: date
+    expression:
+      sql: date
+    datatype: Date
+    description: Calendar date.
+    dimension:
+      is_time: true
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: 'Fiscal year: the calendar year the fiscal year ends in, for example 2025.'
+    dimension:
+      is_time: true
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4.
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2025 Q3.
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for year_quarter: year times 10 plus quarter.'
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December.
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec.
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM.
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for year_month: year times 100 plus month.'
+  - name: month_start
+    expression:
+      sql: month_start
+    datatype: Date
+    description: First day of the month the date falls in.
+    dimension:
+      is_time: true
+relationships:
+- name: fact_figure_to_fiscal_year_end
+  from: fact_figure
+  to: fiscal_year_end
+  from_columns:
+  - fiscal_year_end
+  to_columns:
+  - date
+- name: fact_figure_to_city
+  from: fact_figure
+  to: city
+  from_columns:
+  - city_key
+  to_columns:
+  - city_key
+- name: fact_figure_to_figure
+  from: fact_figure
+  to: figure
+  from_columns:
+  - figure_id
+  to_columns:
+  - figure_id
+- name: fact_figure_to_report
+  from: fact_figure
+  to: report
+  from_columns:
+  - report_key
+  to_columns:
+  - report_key
+- name: fact_figure_to_year_position
+  from: fact_figure
+  to: year_position
+  from_columns:
+  - year_position
+  to_columns:
+  - year_position
+metrics:
+- name: figure_value
+  expression:
+    sql: SUM(fact_figure.value_usd)
+  datatype: Decimal
+  description: Sum of the figures in context, US dollars. Meaningful with one figure, or a set of lines from one section of
+    one statement (put figure on rows); never across a total and its parts.
+- name: total_revenues
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'rev_total')
+  datatype: Decimal
+  description: Total revenues of the primary government (governmental + business-type), from the condensed Changes in Net
+    Position table.
+- name: total_expenses
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'exp_total')
+  datatype: Decimal
+  description: Total expenses of the primary government, accrual basis (payroll, pension expense and depreciation in; capital
+    outlay and debt principal out).
+- name: revenues_less_expenses
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'rev_total') - SUM(fact_figure.value_usd) FILTER
+      (WHERE fact_figure.figure_id = 'exp_total')
+  datatype: Decimal
+  description: Total revenues minus total expenses. Before transfers and special items, so not always the reported change
+    in net position.
+- name: net_position
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'np_total')
+  datatype: Decimal
+  description: 'Total net position: assets and deferred outflows less liabilities and deferred inflows. A stock: never add
+    two years.'
+- name: unrestricted_net_position
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'np_unrestricted')
+  datatype: Decimal
+  description: Unrestricted net position. Negative in most large cities, usually because pension and OPEB liabilities sit
+    there.
+- name: total_assets
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'total_assets')
+  datatype: Decimal
+  description: Total assets from the condensed Net Position table (found for fewer cities; unchecked).
+- name: total_liabilities
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'total_liabilities')
+  datatype: Decimal
+  description: Total liabilities from the condensed Net Position table (found for fewer cities; unchecked).
+- name: net_pension_liability
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'net_pension_liability')
+  datatype: Decimal
+  description: Net pension liability, government-wide Statement of Net Position, primary-government total column (found for
+    few city-years; unchecked).
+- name: general_fund_balance
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'general_fund_balance')
+  datatype: Decimal
+  description: Total fund balance of the General Fund, Balance Sheet for Governmental Funds (unchecked).
+- name: property_tax_revenue
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'rev_property_tax')
+  datatype: Decimal
+  description: Property tax line of general revenues.
+- name: property_tax_share_of_revenues
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'rev_property_tax') / NULLIF(SUM(fact_figure.value_usd)
+      FILTER (WHERE fact_figure.figure_id = 'rev_total'), 0)
+  datatype: Float
+  description: Property tax revenue over total revenues. Across several cities, a city without a property tax line still counts
+    in the denominator.
+- name: business_type_share_of_expenses
+  expression:
+    sql: SUM(fact_figure.value_usd) FILTER (WHERE fact_figure.figure_id = 'exp_business_type_total') / NULLIF(SUM(fact_figure.value_usd)
+      FILTER (WHERE fact_figure.figure_id = 'exp_total'), 0)
+  datatype: Float
+  description: 'Business-type activities expenses over total expenses: how much of the city runs as enterprises (Seattle City
+    Light and utilities: 43%).'
+- name: figures_read
+  expression:
+    sql: COUNT(fact_figure.row_id)
+  datatype: Integer
+  description: Figure rows in context.
+- name: cities_reporting
+  expression:
+    sql: COUNT(DISTINCT fact_figure.city_key)
+  datatype: Integer
+  description: Cities with at least one figure in context.
+- name: hand_checked_figures
+  expression:
+    sql: SUM(fact_figure.hand_checked)
+  datatype: Integer
+  description: Figures a person read on the cited PDF page and found right. Every other figure is unchecked.

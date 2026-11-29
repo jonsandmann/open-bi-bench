@@ -1,0 +1,30 @@
+table Satellite
+
+	column Satellite
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Satellite
+		sortByColumn: 'Satellite Sort'
+
+	column 'Satellite Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Satellite Name
+		sortByColumn: 'Satellite Sort'
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source
+
+	column 'Satellite Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Satellite Sort
+
+	partition Satellite = m
+		mode: import
+		source = #table(type table [Satellite = text, Satellite Name = text, Source = text, Satellite Sort = Int64.Type], {{"N20", "NOAA-20", "VIIRS NOAA-20", 1}, {"N", "Suomi NPP", "VIIRS S-NPP", 2}, {"Terra", "Terra", "MODIS", 3}, {"Aqua", "Aqua", "MODIS", 4}})

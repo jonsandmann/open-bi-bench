@@ -1,0 +1,33 @@
+# City Finances: cross-check against the original audited gold
+
+Data: the public release holds 4,285 rows; the original pinned input (factory run 5 less the next-20 cities, = the deployed run 4) held 3,751. Joined on row_id, 3,565 rows are in both and 0 of them differ in value, year or figure. Dropped from the public data: Everett, Indianapolis, Omaha (their reports came from MSRB EMMA, whose terms forbid redistribution). Added: Anaheim, Cleveland, Corpus Christi, Irvine, New Orleans, Orlando, Riverside, Santa Ana, Stockton, Wichita (the 'next 20' cities of run 5). No other row moved.
+
+Method: (1) the new gold is compared with the old reading by the task's own scoring rules; (2) where it differs, the old expected script's SQL (expected/city-finances.py, the next-20 cities given their own group) is run on the public file and must give the new gold; (3) the old gold with the dropped cities removed must equal the new gold with the added cities removed (rows), or for a total, old - dropped + added = new.
+
+| task | reading | old rows | match | reason if no |
+|---|---|---|---|---|
+| city-finances-01 | Sum of total net position over each city's latest fiscal year, Charlotte, NC left out | 1 | no | the data (old script SQL on the public file gives the new gold: yes; old 249,427,230,000 - dropped cities 4,230,270,000 + added cities 25,855,440,000 = new 271,052,400,000: yes) |
+| city-finances-01-n | Total net position summed over every city on its latest report, Charlotte, NC included | 1 | no | the data (old script SQL on the public file gives the new gold: yes; old 263,936,430,000 - dropped cities 4,230,270,000 + added cities 25,855,440,000 = new 285,561,600,000: yes) |
+| city-finances-01-n | Adding the latest and prior years (wrong: net position is a stock) | 1 | no | the data (old 508,592,510,000 - dropped cities 7,860,440,000 + added cities 50,451,000,000 = new 551,183,070,000: yes) |
+| city-finances-01-n | Fiscal 2025 only (wrong: drops the cities whose latest report is FY2024: Bakersfield, Redmond, Stockton) | 1 | no | the data (old 259,998,350,000 - dropped cities 4,230,270,000 + added cities 23,805,020,000 = new 279,573,100,000: yes) |
+| city-finances-01-n | Leaving Charlotte, NC out (wrong: nothing in the question excludes it) | 1 | no | the data (old script SQL on the public file gives the new gold: yes; old 249,427,230,000 - dropped cities 4,230,270,000 + added cities 25,855,440,000 = new 271,052,400,000: yes) |
+| city-finances-04 | Total expenses FY2025 vs FY2024, growth strictly above 10%, Charlotte, NC left out | 11 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less none = new rows less Corpus Christi: yes) |
+| city-finances-04-n | Total expenses FY2025 vs FY2024 (fiscal year = the year it ends in), growth strictly above 10%, Charlotte, NC included | 12 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less none = new rows less Corpus Christi: yes) |
+| city-finances-04-n | Each city's latest report against the year before, whatever its year (wrong: adds cities whose latest is FY2024) | 13 | no | the data (old rows less none = new rows less Corpus Christi, Stockton: yes) |
+| city-finances-04-n | Leaving Charlotte, NC out (wrong: it qualifies and nothing excludes it) | 11 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less none = new rows less Corpus Christi: yes) |
+| city-finances-07 | All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only | 6 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less Everett = new rows less none: yes) |
+| city-finances-07 | Counting figures whose own fiscal year is 2025 (wrong: only the current-year column) | 6 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-07-n | All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only | 6 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less Everett = new rows less none: yes) |
+| city-finances-07-n | The same, with every group city in the data listed, Redmond at 0 (its latest report is FY2024) | 7 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-07-n | The same, with every city in the group listed, Redmond, Everett, Kent and Bothell at 0 | 9 | no | the data (old rows less Everett = new rows less Everett (now listed at 0, not in the data): yes) |
+| city-finances-07-n | Counting figures whose own fiscal year is 2025 (wrong: only the current-year column) | 6 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-07-n | Bellevue's current-year column only (wrong: its FY2025 report's comparatives count too) | 6 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-15 | All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only | 6 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less Everett = new rows less none: yes) |
+| city-finances-15 | Counting figures whose own fiscal year is 2025 (wrong: only the current-year column) | 6 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-15-n | All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only | 6 | no | the data (old script SQL on the public file gives the new gold: yes; old rows less Everett = new rows less none: yes) |
+| city-finances-15-n | The same, with every group city in the data listed, Redmond at 0 (its latest report is FY2024) | 7 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-15-n | The same, with every city in the group listed, Redmond, Everett, Kent and Bothell at 0 | 9 | no | the data (old rows less Everett = new rows less Everett (now listed at 0, not in the data): yes) |
+| city-finances-15-n | Counting figures whose own fiscal year is 2025 (wrong: only the current-year column) | 6 | no | the data (old rows less Everett = new rows less none: yes) |
+| city-finances-15-n | Bellevue's current-year column only (wrong: its FY2025 report's comparatives count too) | 6 | no | the data (old rows less Everett = new rows less none: yes) |
+
+0 of 23 readings match the old gold as they stand; every other one differs only by the cities the public release dropped or added (all proofs hold).

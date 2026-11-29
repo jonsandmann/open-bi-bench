@@ -1,0 +1,155 @@
+{
+ "id": "price-paid-02-n",
+ "model": "price-paid",
+ "split": "dev",
+ "question": "Which five counties had the most house sales in September 2026, and what was the median price in each?",
+ "format": "Answer columns, in order: county, sales, median_price (pounds). Largest first.",
+ "columns": [
+  "county",
+  "sales",
+  "median_price"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "amount"
+ ],
+ "order_matters": true,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Standard (category A) sales only, top five by count",
+   "sql": "SELECT l.county, count(*) AS sales, median(f.price_gbp) AS median_price\nFROM fact_sale f\nJOIN location l ON l.location_key = f.location_key\nJOIN property_type p ON p.property_type_code = f.property_type_code\nJOIN date d ON d.date = f.transfer_date\nWHERE f.is_standard_sale AND d.year_month = '2026-09'\nGROUP BY l.county\nORDER BY sales DESC\nLIMIT 5",
+   "rows": [
+    [
+     "GREATER LONDON",
+     2139,
+     500000.0
+    ],
+    [
+     "GREATER MANCHESTER",
+     1020,
+     249995.0
+    ],
+    [
+     "WEST YORKSHIRE",
+     913,
+     220000.0
+    ],
+    [
+     "WEST MIDLANDS",
+     795,
+     240000.0
+    ],
+    [
+     "KENT",
+     612,
+     345500.0
+    ]
+   ]
+  },
+  {
+   "reading": "All sales (standard plus additional price paid), top five by count",
+   "sql": "SELECT l.county, count(*) AS sales, median(f.price_gbp) AS median_price\nFROM fact_sale f\nJOIN location l ON l.location_key = f.location_key\nJOIN property_type p ON p.property_type_code = f.property_type_code\nJOIN date d ON d.date = f.transfer_date\nWHERE f.record_status <> 'Deleted' AND d.year_month = '2026-09'\nGROUP BY l.county\nORDER BY sales DESC\nLIMIT 5",
+   "rows": [
+    [
+     "GREATER LONDON",
+     2532,
+     494000.0
+    ],
+    [
+     "GREATER MANCHESTER",
+     1251,
+     233355.0
+    ],
+    [
+     "WEST YORKSHIRE",
+     1057,
+     214000.0
+    ],
+    [
+     "WEST MIDLANDS",
+     959,
+     230000.0
+    ],
+    [
+     "KENT",
+     679,
+     332000.0
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Mean price instead of median (wrong: the question asks for the median)",
+   "sql": "SELECT l.county, count(*) AS sales, avg(f.price_gbp) AS median_price\nFROM fact_sale f\nJOIN location l ON l.location_key = f.location_key\nJOIN property_type p ON p.property_type_code = f.property_type_code\nJOIN date d ON d.date = f.transfer_date\nWHERE f.is_standard_sale AND d.year_month = '2026-09'\nGROUP BY l.county\nORDER BY sales DESC\nLIMIT 5",
+   "rows": [
+    [
+     "GREATER LONDON",
+     2139,
+     623528.8466573165
+    ],
+    [
+     "GREATER MANCHESTER",
+     1020,
+     284667.69901960786
+    ],
+    [
+     "WEST YORKSHIRE",
+     913,
+     251508.72289156626
+    ],
+    [
+     "WEST MIDLANDS",
+     795,
+     272688.88805031445
+    ],
+    [
+     "KENT",
+     612,
+     388810.5996732026
+    ]
+   ]
+  },
+  {
+   "reading": "Counting deleted records as sales too (wrong: a delete withdraws an earlier record)",
+   "sql": "SELECT l.county, count(*) AS sales, median(f.price_gbp) AS median_price\nFROM fact_sale f\nJOIN location l ON l.location_key = f.location_key\nJOIN property_type p ON p.property_type_code = f.property_type_code\nJOIN date d ON d.date = f.transfer_date\nWHERE TRUE AND d.year_month = '2026-09'\nGROUP BY l.county\nORDER BY sales DESC\nLIMIT 5",
+   "rows": [
+    [
+     "GREATER LONDON",
+     2541,
+     494000.0
+    ],
+    [
+     "GREATER MANCHESTER",
+     1255,
+     233000.0
+    ],
+    [
+     "WEST YORKSHIRE",
+     1060,
+     214250.0
+    ],
+    [
+     "WEST MIDLANDS",
+     960,
+     230000.0
+    ],
+    [
+     "KENT",
+     680,
+     331000.0
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "top-n",
+  "group-by",
+  "filter"
+ ],
+ "tier": 2,
+ "notes": "Either standard sales only or all non-deleted sales is accepted; say which. Transfer month 2026-09. Data rules: the data is one HM Land Registry monthly update file (the records added, changed or deleted in one month's publication), not every sale that completed in a month. A standard sale is category A with record status not Deleted; changed records count. Sales sit in the month of their transfer date. Medians average the two middle prices when the count is even. The original audited task asked about August 2026 (and July 2026) in the 28 Oct 2026 update file; the public data is the next update (published 27 Nov 2026), in which August holds only late registrations (3,192 standard sales against 21,626 for September), so the months move on by one: September 2026 (and August 2026). The original figures are not comparable.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

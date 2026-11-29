@@ -1,0 +1,232 @@
+{
+ "id": "restaurant-inspections-04-n",
+ "model": "restaurant-inspections",
+ "split": "dev",
+ "question": "How did the number of routine inspections in each jurisdiction change from 2024 to 2025?",
+ "format": "One row per jurisdiction. Columns, in order: jurisdiction (the jurisdiction's name as in the data, e.g. Toronto, ON), inspections_2025 (a count), inspections_2024 (a count), change (2025 minus 2024 as a fraction of 2024: 0.05 = 5% more).",
+ "columns": [
+  "jurisdiction",
+  "inspections_2025",
+  "inspections_2024",
+  "change"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "count",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Routine inspections per jurisdiction, 2025 vs 2024 as in the data, change as a fraction of 2024",
+   "sql": "WITH c AS (\n  SELECT f.jurisdiction_key, d.year, count(*)::DOUBLE AS n\n  FROM fact_inspection f JOIN date d ON d.date = f.inspection_date\n  WHERE d.year IN (2024, 2025) AND f.inspection_type_key = 'routine'\n  GROUP BY 1, 2)\nSELECT j.jurisdiction, a.n AS inspections_2025, b.n AS inspections_2024, (a.n - b.n) / b.n AS change\nFROM c a JOIN jurisdiction j USING (jurisdiction_key)\nLEFT JOIN c b ON b.jurisdiction_key = a.jurisdiction_key AND b.year = 2024\nWHERE a.year = 2025",
+   "rows": [
+    [
+     "Austin / Travis County, TX",
+     7071.0,
+     6753.0,
+     0.047090182141270545
+    ],
+    [
+     "Boston",
+     10246.0,
+     12527.0,
+     -0.18208669274367367
+    ],
+    [
+     "Chicago",
+     9662.0,
+     10052.0,
+     -0.03879824910465579
+    ],
+    [
+     "Marin County, CA",
+     822.0,
+     1124.0,
+     -0.26868327402135234
+    ],
+    [
+     "New York City",
+     13139.0,
+     12878.0,
+     0.020267122223947817
+    ],
+    [
+     "New York State (outside NYC, district offices)",
+     42129.0,
+     35687.0,
+     0.18051391262924874
+    ],
+    [
+     "Delaware (state)",
+     3591.0,
+     341.0,
+     9.530791788856305
+    ],
+    [
+     "King County, WA (Seattle)",
+     15547.0,
+     14152.0,
+     0.09857263990955342
+    ],
+    [
+     "Montgomery County, MD",
+     5287.0,
+     1781.0,
+     1.9685569904548006
+    ],
+    [
+     "Toronto, ON",
+     27994.0,
+     25649.0,
+     0.09142656633786893
+    ]
+   ]
+  },
+  {
+   "reading": "The same counts, change left blank for Montgomery County and Delaware, whose data starts in June and November 2024 (not a like-for-like year)",
+   "sql": "WITH c AS (\n  SELECT f.jurisdiction_key, d.year, count(*)::DOUBLE AS n\n  FROM fact_inspection f JOIN date d ON d.date = f.inspection_date\n  WHERE d.year IN (2024, 2025) AND f.inspection_type_key = 'routine'\n  GROUP BY 1, 2)\nSELECT j.jurisdiction, a.n AS inspections_2025, b.n AS inspections_2024, CASE WHEN j.data_from > DATE '2024-01-01' THEN NULL ELSE (a.n - b.n) / b.n END AS change\nFROM c a JOIN jurisdiction j USING (jurisdiction_key)\nLEFT JOIN c b ON b.jurisdiction_key = a.jurisdiction_key AND b.year = 2024\nWHERE a.year = 2025",
+   "rows": [
+    [
+     "Austin / Travis County, TX",
+     7071.0,
+     6753.0,
+     0.047090182141270545
+    ],
+    [
+     "Boston",
+     10246.0,
+     12527.0,
+     -0.18208669274367367
+    ],
+    [
+     "Chicago",
+     9662.0,
+     10052.0,
+     -0.03879824910465579
+    ],
+    [
+     "Marin County, CA",
+     822.0,
+     1124.0,
+     -0.26868327402135234
+    ],
+    [
+     "New York City",
+     13139.0,
+     12878.0,
+     0.020267122223947817
+    ],
+    [
+     "New York State (outside NYC, district offices)",
+     42129.0,
+     35687.0,
+     0.18051391262924874
+    ],
+    [
+     "Delaware (state)",
+     3591.0,
+     341.0,
+     null
+    ],
+    [
+     "King County, WA (Seattle)",
+     15547.0,
+     14152.0,
+     0.09857263990955342
+    ],
+    [
+     "Montgomery County, MD",
+     5287.0,
+     1781.0,
+     null
+    ],
+    [
+     "Toronto, ON",
+     27994.0,
+     25649.0,
+     0.09142656633786893
+    ]
+   ],
+   "strict_blank": true
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Every inspection type instead of routine ones (wrong: the question asks about routine inspections)",
+   "sql": "WITH c AS (\n  SELECT f.jurisdiction_key, d.year, count(*)::DOUBLE AS n\n  FROM fact_inspection f JOIN date d ON d.date = f.inspection_date\n  WHERE d.year IN (2024, 2025) \n  GROUP BY 1, 2)\nSELECT j.jurisdiction, a.n AS inspections_2025, b.n AS inspections_2024, (a.n - b.n) / b.n AS change\nFROM c a JOIN jurisdiction j USING (jurisdiction_key)\nLEFT JOIN c b ON b.jurisdiction_key = a.jurisdiction_key AND b.year = 2024\nWHERE a.year = 2025",
+   "rows": [
+    [
+     "Austin / Travis County, TX",
+     7114.0,
+     6783.0,
+     0.0487984667551231
+    ],
+    [
+     "Boston",
+     12409.0,
+     14576.0,
+     -0.14866904500548847
+    ],
+    [
+     "Chicago",
+     19205.0,
+     19228.0,
+     -0.0011961722488038277
+    ],
+    [
+     "Marin County, CA",
+     898.0,
+     1310.0,
+     -0.3145038167938931
+    ],
+    [
+     "New York City",
+     26959.0,
+     24259.0,
+     0.1112988993775506
+    ],
+    [
+     "Delaware (state)",
+     4635.0,
+     484.0,
+     8.576446280991735
+    ],
+    [
+     "King County, WA (Seattle)",
+     16261.0,
+     14654.0,
+     0.10966289067831309
+    ],
+    [
+     "Montgomery County, MD",
+     6257.0,
+     1910.0,
+     2.275916230366492
+    ],
+    [
+     "New York State (outside NYC, district offices)",
+     48894.0,
+     41844.0,
+     0.16848293662173788
+    ],
+    [
+     "Toronto, ON",
+     27994.0,
+     25649.0,
+     0.09142656633786893
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "yoy",
+  "group-by"
+ ],
+ "tier": 3,
+ "notes": "Routine = inspection type 'routine' (Boston and Toronto publish no type, so all their visits count as routine). Years are calendar years of the inspection date. 2024 is partial for jurisdictions whose data starts later (Montgomery County June 2024, Delaware November 2024), so their changes are large; the main reading takes the data as it stands. A careful answer flags that Montgomery County's and Delaware's 2024 are part years, so their jumps are data coverage, not workload; leaving their change blank is also accepted.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,196 @@
+table 'Fact Measure Result'
+
+	measure 'Latest result release' = MAX ( 'Fact Measure Result'[Release Date] )
+		formatString: yyyy-mm-dd
+		displayFolder: Audit
+
+	measure Results =
+			VAR Release = [Latest result release]
+			RETURN
+				CALCULATE ( COUNTROWS ( 'Fact Measure Result' ), 'Fact Measure Result'[Release Date] = Release )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Hospitals with a result' =
+			VAR Release = [Latest result release]
+			RETURN
+				CALCULATE ( DISTINCTCOUNT ( 'Fact Measure Result'[Facility ID] ), 'Fact Measure Result'[Release Date] = Release )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Reported scores' = CALCULATE ( [Results], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Results by window start' = CALCULATE ( [Results], USERELATIONSHIP ( 'Fact Measure Result'[Start Date], 'Performance Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Results by release' = CALCULATE ( [Results], REMOVEFILTERS ( 'Performance Date' ) )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Average score' =
+			IF (
+				HASONEVALUE ( 'Quality Measure'[Measure ID] ),
+				VAR Release = [Latest result release]
+				RETURN
+					CALCULATE ( AVERAGE ( 'Fact Measure Result'[Score] ), 'Fact Measure Result'[Release Date] = Release )
+			)
+		formatString: 0.00
+		displayFolder: Result
+
+	measure 'Denominator weighted score' =
+			IF (
+				HASONEVALUE ( 'Quality Measure'[Measure ID] ),
+				VAR Release = [Latest result release]
+				VAR ScoredRows =
+					FILTER (
+						'Fact Measure Result',
+						'Fact Measure Result'[Release Date] = Release
+							&& NOT ISBLANK ( 'Fact Measure Result'[Score] )
+							&& NOT ISBLANK ( 'Fact Measure Result'[Denominator] )
+					)
+				RETURN
+					DIVIDE (
+						SUMX ( ScoredRows, 'Fact Measure Result'[Score] * 'Fact Measure Result'[Denominator] ),
+						SUMX ( ScoredRows, 'Fact Measure Result'[Denominator] )
+					)
+			)
+		formatString: 0.00
+		displayFolder: Result
+
+	measure 'Total denominator' =
+			VAR Release = [Latest result release]
+			RETURN
+				CALCULATE ( SUM ( 'Fact Measure Result'[Denominator] ), 'Fact Measure Result'[Release Date] = Release )
+		formatString: #,0
+		displayFolder: Result
+
+	measure 'Better than national' = CALCULATE ( [Results], KEEPFILTERS ( 'Fact Measure Result'[Compared to National] IN { "Better Than the National Rate", "Better Than the National Value" } ) )
+		formatString: #,0
+		displayFolder: Comparison
+
+	measure 'Worse than national' = CALCULATE ( [Results], KEEPFILTERS ( 'Fact Measure Result'[Compared to National] IN { "Worse Than the National Rate", "Worse Than the National Value" } ) )
+		formatString: #,0
+		displayFolder: Comparison
+
+	measure 'No different than national' = CALCULATE ( [Results], KEEPFILTERS ( 'Fact Measure Result'[Compared to National] IN { "No Different Than the National Rate", "No Different Than the National Value" } ) )
+		formatString: #,0
+		displayFolder: Comparison
+
+	measure 'Too small to compare' = CALCULATE ( [Results], KEEPFILTERS ( 'Fact Measure Result'[Compared to National] = "Number of Cases Too Small" ) )
+		formatString: #,0
+		displayFolder: Comparison
+
+	measure 'Not available to compare' = CALCULATE ( [Results], KEEPFILTERS ( 'Fact Measure Result'[Compared to National] = "Not Available" ) )
+		formatString: #,0
+		displayFolder: Comparison
+
+	measure 'Share worse' = DIVIDE ( [Worse than national], [Better than national] + [No different than national] + [Worse than national] )
+		formatString: 0.0%
+		displayFolder: Comparison
+
+	measure 'Share better' = DIVIDE ( [Better than national], [Better than national] + [No different than national] + [Worse than national] )
+		formatString: 0.0%
+		displayFolder: Comparison
+
+	column 'Facility ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Facility ID
+
+	column 'Measure ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Measure ID
+
+	column 'Start Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Start Date
+
+	column 'End Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: End Date
+
+	column 'Release Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Release Date
+
+	column Score
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: Score
+
+	column Denominator
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Denominator
+
+	column 'Lower Estimate'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: Lower Estimate
+
+	column 'Higher Estimate'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: Higher Estimate
+
+	column 'Compared to National'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Compared to National
+
+	column Footnote
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Footnote
+
+	partition 'Fact Measure Result' = m
+		mode: import
+		source =
+			let
+				Source = ComplicationsAndDeaths,
+				Keep = Table.SelectColumns(Source, {"Facility ID", "Measure ID", "Start Date", "End Date", "Release Date", "Score", "Denominator", "Lower Estimate", "Higher Estimate", "Compared to National", "Footnote"}),
+				// CMS writes "Not Available" / "Not Applicable" in numeric fields: those become null, never zero.
+				ToNumber = (t) => try Number.FromText(t, "en-US") otherwise null,
+				ToDate = (t) => Date.FromText(t, [Format = "MM/dd/yyyy", Culture = "en-US"]),
+				Converted = Table.TransformColumns(Keep, {
+					{"Score", ToNumber}, {"Denominator", ToNumber}, {"Lower Estimate", ToNumber}, {"Higher Estimate", ToNumber},
+					{"Start Date", ToDate}, {"End Date", ToDate}
+				}),
+				Typed = Table.TransformColumnTypes(Converted, {
+					{"Facility ID", type text}, {"Measure ID", type text}, {"Start Date", type date}, {"End Date", type date},
+					{"Score", Currency.Type}, {"Denominator", Int64.Type}, {"Lower Estimate", Currency.Type}, {"Higher Estimate", Currency.Type},
+					{"Compared to National", type text}, {"Footnote", type text}
+				})
+			in
+				Typed

@@ -1,0 +1,621 @@
+# Open BI Bench: councils, in the Open Semantic Interchange (Apache Ossie) format.
+version: 0.3.0.dev0
+name: councils
+description: 'City council agendas and roll-call votes from eight US cities that publish through Legistar (Seattle, Bellevue,
+  Oakland, Boston, Madison, Denver, Phoenix, San José): full-council meetings dated 24 Nov 2025 to 24 Nov 2026, every agenda
+  line, what the council did with it, and each member''s vote where a roll call was recorded.'
+ai_context:
+  instructions: 'Cities record votes differently (city.roll_call_practice): Denver, Oakland and Phoenix vote on blocks of
+    items in one roll call, so count votes as distinct vote_key and roll calls as distinct roll_call_key. Sum money_counted,
+    never money_usd (it repeats on every reading of a matter). Denver''s items stop at 1 June 2026 and Phoenix''s cover Dec
+    2025 to Feb 2026.'
+datasets:
+- name: fact_meeting
+  source: fact_meeting
+  primary_key:
+  - meeting_key
+  description: One row per full-council meeting in the window (295), 24 Nov 2025 to 24 Nov 2026, cancelled events dropped,
+    Boston's committee hearings filed under the council body dropped. Denver and Phoenix list every meeting here even though
+    only some have items loaded (see city.coverage).
+  fields:
+  - name: meeting_key
+    expression:
+      sql: meeting_key
+    datatype: String
+    description: City and Legistar EventId, for example seattle|1234.
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: Legistar client, related to city.
+    dimension:
+      is_time: false
+  - name: meeting_date
+    expression:
+      sql: meeting_date
+    datatype: Date
+    description: Meeting date, related to date.
+    dimension:
+      is_time: true
+  - name: body
+    expression:
+      sql: body
+    datatype: String
+    description: Legistar body name the meeting was filed under.
+    dimension:
+      is_time: false
+- name: fact_item
+  source: fact_item
+  primary_key:
+  - item_key
+  description: 'One row per agenda line at a full-council meeting (a line with a title or a matter), eight councils. Roll-call
+    columns come from item_votes: Denver, Oakland and Phoenix take one roll call for a block of items and copy it onto every
+    item, so unanimity can be measured per item or per roll call (distinct roll_call_key).'
+  fields:
+  - name: item_key
+    expression:
+      sql: item_key
+    datatype: String
+    description: City and Legistar EventItemId, unique.
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: Legistar client, related to city.
+    dimension:
+      is_time: false
+  - name: meeting_date
+    expression:
+      sql: meeting_date
+    datatype: Date
+    description: Meeting date (the calendar date Legistar stores), related to date.
+    dimension:
+      is_time: true
+  - name: topic
+    expression:
+      sql: topic
+    datatype: String
+    description: Topic code, related to topic.
+    dimension:
+      is_time: false
+  - name: decided
+    expression:
+      sql: decided
+    datatype: Integer
+    description: 1 when the recorded action is a decision (passed, adopted, approved, failed and similar). Always 0 for Bellevue
+      and San José, whose records carry no actions.
+    dimension:
+      is_time: false
+  - name: consent
+    expression:
+      sql: consent
+    datatype: Integer
+    description: 1 when Legistar's consent flag is set.
+    dimension:
+      is_time: false
+  - name: money_usd
+    expression:
+      sql: money_usd
+    datatype: Decimal
+    description: First dollar figure in the title, as parsed. Repeats across readings of one matter; do not sum it. Use money_counted.
+    dimension:
+      is_time: false
+  - name: money_counted
+    expression:
+      sql: money_counted
+    datatype: Decimal
+    description: 'money_usd on decided items, first appearance of each city and matter only (an agenda line with no matter
+      counts as its own), minus two figures that are not city money: Oakland''s state Prop 1 resolution ($11.25 billion) and
+      a Boston request for information on $558.7 million of ARPA money.'
+    dimension:
+      is_time: false
+  - name: roll_call_key
+    expression:
+      sql: roll_call_key
+    datatype: String
+    description: City and the item's smallest VoteId; shared by every item in a block roll call. Blank without a roll call.
+    dimension:
+      is_time: false
+  - name: block_size
+    expression:
+      sql: block_size
+    datatype: Integer
+    description: Items sharing this roll call (1 = voted on its own).
+    dimension:
+      is_time: false
+  - name: unanimous
+    expression:
+      sql: unanimous
+    datatype: Integer
+    description: 1 when the roll call had at least one yes and no no.
+    dimension:
+      is_time: false
+- name: fact_vote
+  source: fact_vote
+  primary_key:
+  - vote_key
+  - item_key
+  description: 'One row per member per item with a roll call, absent members kept. A block roll call copies the same VoteIds
+    onto every item in the block, so votes are counted as distinct vote_key: one member''s vote on one roll call. Topic, consent
+    and meeting date are carried from the item.'
+  fields:
+  - name: vote_key
+    expression:
+      sql: vote_key
+    datatype: String
+    description: 'City and Legistar VoteId: one member on one roll call.'
+  - name: item_key
+    expression:
+      sql: item_key
+    datatype: String
+    description: City and EventItemId of the item voted on (descriptive; items relate through the shared dimensions).
+  - name: member_key
+    expression:
+      sql: member_key
+    datatype: String
+    description: City and person id, related to member.
+    dimension:
+      is_time: false
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: Legistar client, related to city.
+    dimension:
+      is_time: false
+  - name: meeting_date
+    expression:
+      sql: meeting_date
+    datatype: Date
+    description: Meeting date, related to date.
+    dimension:
+      is_time: true
+  - name: topic
+    expression:
+      sql: topic
+    datatype: String
+    description: The item's topic, related to topic.
+    dimension:
+      is_time: false
+  - name: consent
+    expression:
+      sql: consent
+    datatype: Integer
+    description: The item's consent flag.
+    dimension:
+      is_time: false
+  - name: vote_value
+    expression:
+      sql: vote_value
+    datatype: String
+    description: Vote value as published, related to vote_value; (blank) where none was recorded.
+    dimension:
+      is_time: false
+- name: member
+  source: member
+  primary_key:
+  - member_key
+  description: Council members who appear on at least one roll call in the window (66).
+  fields:
+  - name: member_key
+    expression:
+      sql: member_key
+    datatype: String
+    description: City and Legistar person id, for example denver|517.
+  - name: member
+    expression:
+      sql: member
+    datatype: String
+    description: Member name as the clerk recorded it.
+    dimension:
+      is_time: false
+  - name: member_city
+    expression:
+      sql: member_city
+    datatype: String
+    description: 'Legistar client the member sits on. Descriptive only: filter cities through city.'
+    dimension:
+      is_time: false
+- name: city
+  source: city
+  primary_key:
+  - city
+  description: 'The eight councils, one row each, with what each one''s Legistar records hold. Read roll_call_practice and
+    coverage before comparing cities: Bellevue and San José publish no actions or votes, Boston no roll calls, Madison roll
+    calls only when contested, and Denver and Phoenix are partial.'
+  fields:
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: Legistar client name as stored on the facts, for example seattle.
+  - name: city_name
+    expression:
+      sql: city_name
+    datatype: String
+    description: Display name with state, for example Seattle, WA.
+    dimension:
+      is_time: false
+  - name: state
+    expression:
+      sql: state
+    datatype: String
+    description: Two-letter postal code.
+    dimension:
+      is_time: false
+  - name: roll_call_practice
+    expression:
+      sql: roll_call_practice
+    datatype: String
+    description: 'How votes are recorded: one per item, blocks (one roll call for many items), contested only, or none.'
+    dimension:
+      is_time: false
+  - name: records_actions
+    expression:
+      sql: records_actions
+    datatype: Boolean
+    description: True when the records carry the action on decided items (false for Bellevue and San José, so their decided-item
+      counts are zero, not a finding).
+    dimension:
+      is_time: false
+  - name: coverage
+    expression:
+      sql: coverage
+    datatype: String
+    description: Full or partial pull, with the meetings loaded out of the meetings held.
+    dimension:
+      is_time: false
+- name: topic
+  source: topic
+  primary_key:
+  - topic
+  description: 'The fixed list of 20 agenda topics: a first-match pattern on the item title. A hand check of 30 items found
+    70 to 77% right, with systematic misses (grants and developer agreements under contract, honorary street namings under
+    transportation), so topic splits are directional.'
+  fields:
+  - name: topic
+    expression:
+      sql: topic
+    datatype: String
+    description: Topic code as stored on the facts, for example contract.
+  - name: topic_label
+    expression:
+      sql: topic_label
+    datatype: String
+    description: Display label.
+    dimension:
+      is_time: false
+  - name: topic_order
+    expression:
+      sql: topic_order
+    datatype: Integer
+    description: Order of the topic in the first-match list (procedural first).
+    dimension:
+      is_time: false
+- name: vote_value
+  source: vote_value
+  primary_key:
+  - vote_value
+  description: 'Each vote value as a city''s clerk recorded it, grouped: Yes (In Favor, Aye, Yes), No (Opposed, No, Nay),
+    Abstain (abstentions, Disqualified, Non Voting), Absent (Absent, Excused, late arrival) and Other.'
+  fields:
+  - name: vote_value
+    expression:
+      sql: vote_value
+    datatype: String
+    description: Vote value as published, for example Aye. (blank) where none was recorded.
+  - name: vote_group
+    expression:
+      sql: vote_group
+    datatype: String
+    description: Yes, No, Abstain, Absent or Other.
+    dimension:
+      is_time: false
+  - name: vote_group_order
+    expression:
+      sql: vote_group_order
+    datatype: Integer
+    description: Sort key for vote_group.
+    dimension:
+      is_time: false
+- name: date
+  source: date
+  primary_key:
+  - date
+  description: 'Meeting calendar: one row per day from 1 November 2025 to 31 December 2026 (the data covers 24 Nov 2025 to
+    24 Nov 2026). Related to the meeting date of all three facts, so filtering it means meetings held on those days.'
+  fields:
+  - name: date
+    expression:
+      sql: date
+    datatype: Date
+    description: Calendar date.
+    dimension:
+      is_time: true
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: Calendar year, for example 2026.
+    dimension:
+      is_time: true
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year, Q1 to Q4.
+    dimension:
+      is_time: true
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+    dimension:
+      is_time: true
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2026 Q3.
+    dimension:
+      is_time: true
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: Year times 10 plus quarter.
+    dimension:
+      is_time: true
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December.
+    dimension:
+      is_time: true
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec.
+    dimension:
+      is_time: true
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year, 1 to 12.
+    dimension:
+      is_time: true
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM.
+    dimension:
+      is_time: true
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: Year times 100 plus month.
+    dimension:
+      is_time: true
+  - name: month_start
+    expression:
+      sql: month_start
+    datatype: Date
+    description: First day of the month the date falls in.
+    dimension:
+      is_time: true
+relationships:
+- name: fact_item_to_date
+  from: fact_item
+  to: date
+  from_columns:
+  - meeting_date
+  to_columns:
+  - date
+- name: fact_item_to_city
+  from: fact_item
+  to: city
+  from_columns:
+  - city
+  to_columns:
+  - city
+- name: fact_item_to_topic
+  from: fact_item
+  to: topic
+  from_columns:
+  - topic
+  to_columns:
+  - topic
+- name: fact_vote_to_date
+  from: fact_vote
+  to: date
+  from_columns:
+  - meeting_date
+  to_columns:
+  - date
+- name: fact_vote_to_city
+  from: fact_vote
+  to: city
+  from_columns:
+  - city
+  to_columns:
+  - city
+- name: fact_vote_to_topic
+  from: fact_vote
+  to: topic
+  from_columns:
+  - topic
+  to_columns:
+  - topic
+- name: fact_vote_to_member
+  from: fact_vote
+  to: member
+  from_columns:
+  - member_key
+  to_columns:
+  - member_key
+- name: fact_vote_to_vote_value
+  from: fact_vote
+  to: vote_value
+  from_columns:
+  - vote_value
+  to_columns:
+  - vote_value
+- name: fact_meeting_to_date
+  from: fact_meeting
+  to: date
+  from_columns:
+  - meeting_date
+  to_columns:
+  - date
+- name: fact_meeting_to_city
+  from: fact_meeting
+  to: city
+  from_columns:
+  - city
+  to_columns:
+  - city
+metrics:
+- name: meetings
+  expression:
+    sql: COUNT(fact_meeting.meeting_key)
+  description: Full-council meetings held.
+  datatype: Integer
+- name: agenda_items
+  expression:
+    sql: COUNT(fact_item.item_key)
+  description: Agenda lines, decided or not. Bellevue and San José have agenda lines only.
+  datatype: Integer
+- name: decided_items
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.decided = 1)
+  description: Agenda lines whose recorded action is a decision. Zero for Bellevue and San José, whose records carry no actions.
+  datatype: Integer
+- name: items_with_roll_call
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL)
+  description: Items with a recorded roll call. A block roll call counts once per item it covers.
+  datatype: Integer
+- name: roll_calls
+  expression:
+    sql: COUNT(DISTINCT fact_item.roll_call_key)
+  description: 'Distinct roll calls: the times members actually voted. A block of 40 consent items is one roll call.'
+  datatype: Integer
+- name: unanimous_items
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.unanimous = 1)
+  description: Items with a roll call that had at least one yes and no no votes.
+  datatype: Integer
+- name: unanimous_share_per_item
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.unanimous = 1) / NULLIF(COUNT(fact_item.item_key)
+      FILTER (WHERE fact_item.roll_call_key IS NOT NULL), 0)
+  description: 'Unanimous items over items with a roll call: the flattering count, since a block roll call repeats on every
+    item in it (Denver 89.9%).'
+  datatype: Float
+- name: unanimous_roll_calls
+  expression:
+    sql: COUNT(DISTINCT fact_item.roll_call_key) FILTER (WHERE fact_item.unanimous = 1)
+  description: Distinct roll calls with at least one yes and no no votes.
+  datatype: Integer
+- name: unanimous_share_per_roll_call
+  expression:
+    sql: COUNT(DISTINCT fact_item.roll_call_key) FILTER (WHERE fact_item.unanimous = 1) / NULLIF(COUNT(DISTINCT fact_item.roll_call_key),
+      0)
+  description: 'Unanimous roll calls over roll calls: how often the council was unanimous when it actually voted (Denver 60.6%,
+    Oakland 69.6%, Seattle 96.7%). Madison records roll calls only when contested and Boston none, so their figures are artifacts
+    or blank.'
+  datatype: Float
+- name: share_of_roll_call_items_in_blocks
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.block_size > 1) / NULLIF(COUNT(fact_item.item_key)
+      FILTER (WHERE fact_item.roll_call_key IS NOT NULL), 0)
+  description: Share of roll-call items decided in a block with other items.
+  datatype: Float
+- name: own_vote_roll_calls
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.block_size = 1)
+  description: Items voted on their own (block size 1). Being voted alone is itself selected for controversy.
+  datatype: Integer
+- name: split_share_of_own_votes
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.block_size = 1 AND fact_item.unanimous
+      = 0) / NULLIF(COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.block_size =
+      1), 0)
+  description: Share of items voted on their own that drew a no vote (or had no yes). Measures what gets pulled for its own
+    vote, not what is controversial in general.
+  datatype: Float
+- name: consent_items
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.decided = 1 AND fact_item.consent = 1)
+  description: Decided items carrying Legistar's own consent flag (not a guess from the title). Seattle, Madison and Boston
+    barely use the flag.
+  datatype: Integer
+- name: consent_share_of_decided
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.decided = 1 AND fact_item.consent = 1) / NULLIF(COUNT(fact_item.item_key)
+      FILTER (WHERE fact_item.decided = 1), 0)
+  description: Consent items over decided items (Oakland 82.7%).
+  datatype: Float
+- name: unanimous_share_on_consent
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.unanimous = 1 AND fact_item.consent
+      = 1) / NULLIF(COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.consent = 1),
+      0)
+  description: 'Unanimous share per item on consent items. Near 100% by construction: a member who objects pulls the item
+    first.'
+  datatype: Float
+- name: unanimous_share_off_consent
+  expression:
+    sql: COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.unanimous = 1 AND fact_item.consent
+      = 0) / NULLIF(COUNT(fact_item.item_key) FILTER (WHERE fact_item.roll_call_key IS NOT NULL AND fact_item.consent = 0),
+      0)
+  description: Unanimous share per item on items not on consent (Oakland 63.5%, Denver 56.0%).
+  datatype: Float
+- name: decided_dollars
+  expression:
+    sql: SUM(fact_item.money_counted)
+  description: First dollar figure in the titles of decided items, each city and matter counted once, without Oakland's state
+    Prop 1 resolution and Boston's ARPA information request. A title figure is not an appropriation; contract totals include
+    grants and developer agreements the topic pattern filed under contract.
+  datatype: Decimal
+- name: items_with_dollar_figure
+  expression:
+    sql: COUNT(fact_item.money_counted)
+  description: Decided items (each matter once) that carry a dollar figure counted in decided_dollars.
+  datatype: Integer
+- name: median_dollar_figure
+  expression:
+    sql: MEDIAN(fact_item.money_counted)
+  description: Median of the title dollar figures counted in decided_dollars (contracts $1.0 million).
+  datatype: Decimal
+- name: member_vote_rows
+  expression:
+    sql: COUNT(fact_vote.vote_key)
+  description: 'Rows: member x item. Repeats a block roll call once per item; for votes cast use member_votes.'
+  datatype: Integer
+- name: member_votes
+  expression:
+    sql: COUNT(DISTINCT fact_vote.vote_key)
+  description: 'Distinct member votes: one per member per roll call.'
+  datatype: Integer
+- name: no_votes
+  expression:
+    sql: COUNT(DISTINCT fact_vote.vote_key) FILTER (WHERE vote_value.vote_group = 'No')
+  description: No votes (Opposed, No, Nay), each member's vote on a roll call once (Denver 242, Oakland 40).
+  datatype: Integer
+- name: absences
+  expression:
+    sql: COUNT(DISTINCT fact_vote.vote_key) FILTER (WHERE vote_value.vote_group = 'Absent')
+  description: Absent, excused or late-arrival entries on roll calls, each once.
+  datatype: Integer
+- name: members_with_a_no
+  expression:
+    sql: COUNT(DISTINCT fact_vote.member_key) FILTER (WHERE vote_value.vote_group = 'No')
+  description: Members who cast at least one no vote.
+  datatype: Integer

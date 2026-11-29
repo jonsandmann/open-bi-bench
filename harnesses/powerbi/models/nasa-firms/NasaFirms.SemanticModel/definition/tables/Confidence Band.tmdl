@@ -1,0 +1,19 @@
+table 'Confidence Band'
+
+	column 'Confidence Band'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Confidence Band
+		sortByColumn: 'Band Sort'
+
+	column 'Band Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Band Sort
+
+	partition 'Confidence Band' = m
+		mode: import
+		source = #table(type table [Confidence Band = text, Band Sort = Int64.Type], {{"Low", 1}, {"Nominal", 2}, {"High", 3}})

@@ -1,0 +1,48 @@
+table City
+
+	column 'City Key'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: City Key
+
+	column City
+		dataType: string
+		summarizeBy: none
+		sourceColumn: City
+
+	column State
+		dataType: string
+		summarizeBy: none
+		sourceColumn: State
+
+	column Population
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Population
+
+	column 'City Group'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: City Group
+
+	column 'In Data'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: In Data
+
+	column 'Table Sums OK'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Table Sums OK
+
+	partition City = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(FinanceFiles{[Name = "cities.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"city_key", "City Key"}, {"city", "City"}, {"state", "State"}, {"population", "Population"}, {"city_group", "City Group"}, {"in_data", "In Data"}, {"table_sums_ok", "Table Sums OK"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"City Key", type text}, {"City", type text}, {"State", type text}, {"Population", Int64.Type}, {"City Group", type text}, {"In Data", type logical}, {"Table Sums OK", type logical}})
+				in
+					Typed

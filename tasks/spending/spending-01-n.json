@@ -1,0 +1,43 @@
+{
+ "id": "spending-01-n",
+ "model": "spending",
+ "split": "dev",
+ "question": "How much did Kansas City reverse in fiscal 2025?",
+ "format": "One number: reversals (dollars; reversals are negative payment lines, so the figure is negative).",
+ "columns": [
+  "reversals"
+ ],
+ "column_types": [
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Sum of the negative payment lines in FY2025",
+   "sql": "SELECT sum(amount) AS reversals FROM fact_payment WHERE city = 'kansas-city' AND fiscal_year = 2025 AND amount < 0",
+   "rows": [
+    [
+     -190885280.93
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Net spending (all lines) instead of the negative lines only",
+   "sql": "SELECT sum(amount) AS reversals FROM fact_payment WHERE city = 'kansas-city' AND fiscal_year = 2025",
+   "rows": [
+    [
+     2090812334.57
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Data rules: spending is the sum of every payment line, reversals (negative lines) included; amounts as published, to the cent; fiscal years are named by the year they end in (Chicago and Kansas City are calendar years). Kansas City's fiscal year 2025 is calendar 2025. Same figure as the original audited answer.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

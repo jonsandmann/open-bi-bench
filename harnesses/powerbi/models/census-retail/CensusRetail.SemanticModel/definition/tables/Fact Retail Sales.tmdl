@@ -1,0 +1,190 @@
+table 'Fact Retail Sales'
+
+	measure 'Sales in adjustment' =
+			SWITCH (
+				TRUE (),
+				HASONEVALUE ( Adjustment[Adjustment] ), SUM ( 'Fact Retail Sales'[Sales USD] ),
+				NOT ISFILTERED ( Adjustment ), CALCULATE ( SUM ( 'Fact Retail Sales'[Sales USD] ), Adjustment[Adjustment] = "Not seasonally adjusted" )
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		isHidden
+		displayFolder: Audit
+
+	measure Sales = CALCULATE ( [Sales in adjustment], KEEPFILTERS ( 'Fact Retail Sales'[Include In Total] = TRUE () ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Sales
+
+	measure 'Sales millions' = DIVIDE ( [Sales], 1000000 )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure 'Line sales' = IF ( HASONEVALUE ( Kind[Kind Key] ), [Sales in adjustment] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Line
+
+	measure 'Line sales millions' = DIVIDE ( [Line sales], 1000000 )
+		formatString: #,0
+		displayFolder: Line
+
+	measure 'Share of retail and food services' =
+			DIVIDE (
+				[Line sales],
+				CALCULATE ( [Line sales], REMOVEFILTERS ( Kind ), Kind[Kind Key] = "Retail and food services sales, total" )
+			)
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Share of parent' =
+			VAR ParentCode = SELECTEDVALUE ( Kind[Parent Code] )
+			RETURN
+				IF (
+					NOT ISBLANK ( ParentCode ),
+					DIVIDE ( [Line sales], CALCULATE ( [Line sales], REMOVEFILTERS ( Kind ), Kind[Kind Key] = ParentCode ) )
+				)
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Sales YTD' = IF ( MIN ( 'Date'[Date] ) <= [Last Data Date], TOTALYTD ( [Sales], 'Date'[Date] ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Sales prior year' =
+			VAR LastDay = EOMONTH ( [Last Data Date], 0 )
+			RETURN
+				CALCULATE ( [Sales], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Sales YoY %' = IF ( NOT ISBLANK ( [Sales] ), DIVIDE ( [Sales] - [Sales prior year], [Sales prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Sales prior month' = CALCULATE ( [Sales], DATEADD ( 'Date'[Date], -1, MONTH ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Sales month to month %' = IF ( NOT ISBLANK ( [Sales] ), DIVIDE ( [Sales] - [Sales prior month], [Sales prior month] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Line sales YTD' = IF ( MIN ( 'Date'[Date] ) <= [Last Data Date], TOTALYTD ( [Line sales], 'Date'[Date] ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Line sales prior year' =
+			VAR LastDay = EOMONTH ( [Last Data Date], 0 )
+			RETURN
+				CALCULATE ( [Line sales], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Line sales YoY %' = IF ( NOT ISBLANK ( [Line sales] ), DIVIDE ( [Line sales] - [Line sales prior year], [Line sales prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Not adjusted sales' =
+			CALCULATE (
+				IF ( HASONEVALUE ( Kind[Kind Key] ), [Line sales], [Sales] ),
+				Adjustment[Adjustment] = "Not seasonally adjusted"
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Adjustment
+
+	measure 'Seasonally adjusted sales' =
+			CALCULATE (
+				IF ( HASONEVALUE ( Kind[Kind Key] ), [Line sales], [Sales] ),
+				Adjustment[Adjustment] = "Seasonally adjusted"
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Adjustment
+
+	measure 'Seasonal factor' = DIVIDE ( [Not adjusted sales], [Seasonally adjusted sales] )
+		formatString: 0.000
+		displayFolder: Adjustment
+
+	measure 'Kinds in total' =
+			CALCULATE (
+				DISTINCTCOUNT ( 'Fact Retail Sales'[Kind Key] ),
+				KEEPFILTERS ( 'Fact Retail Sales'[Include In Total] = TRUE () ),
+				KEEPFILTERS ( 'Fact Retail Sales'[Cell Status] = "Published" )
+			)
+		formatString: 0
+		displayFolder: Audit
+
+	measure 'Suppressed cells' = CALCULATE ( COUNTROWS ( 'Fact Retail Sales' ), KEEPFILTERS ( 'Fact Retail Sales'[Cell Status] = "Suppressed" ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'Not available cells' = CALCULATE ( COUNTROWS ( 'Fact Retail Sales' ), KEEPFILTERS ( 'Fact Retail Sales'[Cell Status] = "Not available" ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'Preliminary sales' = CALCULATE ( [Sales], KEEPFILTERS ( 'Fact Retail Sales'[Preliminary] = TRUE () ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Audit
+
+	measure 'Months in scope' = DISTINCTCOUNT ( 'Fact Retail Sales'[Date] )
+		formatString: 0
+		displayFolder: Audit
+
+	measure 'Last Data Date' = CALCULATE ( MAX ( 'Fact Retail Sales'[Date] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Audit
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'Kind Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Kind Key
+
+	column Adjustment
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Adjustment
+
+	column 'Include In Total'
+		dataType: boolean
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Include In Total
+
+	column 'Sales USD'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0;(\$#,0);\$#,0
+		summarizeBy: none
+		sourceColumn: Sales USD
+
+	column Preliminary
+		dataType: boolean
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Preliminary
+
+	column 'Cell Status'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Cell Status
+
+	partition 'Fact Retail Sales' = m
+		mode: import
+		source =
+			let
+				Source = MrtsCells,
+				Kept = Table.SelectColumns(Source, {"Date", "Kind Key", "Adjustment", "Include In Total", "Sales USD", "Preliminary", "Cell Status"})
+			in
+				Kept

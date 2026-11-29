@@ -1,0 +1,55 @@
+{
+ "nyc-taxi-01-n": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Airport Pickups\", [Airport Pickups] ),\n    'Date'[Year Month Number] = 202408\n)",
+  "readings": {
+   "Pickups at JFK, LaGuardia and Newark (zones 132, 138 and 1), August 2024": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Airport Pickups\", [Airport Pickups] ),\n    'Date'[Year Month Number] = 202408\n)",
+   "Pickups at the two New York airports only (JFK and LaGuardia; Newark is in New Jersey)": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Airport Pickups\", CALCULATE ( [Trips], KEEPFILTERS ( 'Pickup Zone'[Pickup Location ID] IN { 132, 138 } ) ) ),\n    'Date'[Year Month Number] = 202408\n)"
+  }
+ },
+ "nyc-taxi-01": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Airport Pickups\", [Airport Pickups] ),\n    'Date'[Year Month Number] = 202408\n)",
+  "readings": {
+   "Pickups at JFK, LaGuardia and Newark (zones 132, 138 and 1), August 2024": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Airport Pickups\", [Airport Pickups] ),\n    'Date'[Year Month Number] = 202408\n)"
+  }
+ },
+ "nyc-taxi-04-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Pickup Zone'[Pickup Borough],\n    FILTER ( ALL ( 'Date'[Year Month Number] ), 'Date'[Year Month Number] = 202501 ),\n    \"Trips\", [Trips],\n    \"Trips PY\", [Trips PY],\n    \"Trips YoY %\", [Trips YoY %]\n)",
+  "readings": {
+   "Every pickup borough in the zone lookup, including EWR, Unknown and N/A": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Pickup Zone'[Pickup Borough],\n    FILTER ( ALL ( 'Date'[Year Month Number] ), 'Date'[Year Month Number] = 202501 ),\n    \"Trips\", [Trips],\n    \"Trips PY\", [Trips PY],\n    \"Trips YoY %\", [Trips YoY %]\n)",
+   "Named places only: Unknown and N/A dropped, EWR (Newark Airport) kept": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Pickup Zone'[Pickup Borough],\n    TREATAS ( { \"Bronx\", \"Brooklyn\", \"Manhattan\", \"Queens\", \"Staten Island\", \"EWR\" }, 'Pickup Zone'[Pickup Borough] ),\n    FILTER ( ALL ( 'Date'[Year Month Number] ), 'Date'[Year Month Number] = 202501 ),\n    \"Trips\", [Trips],\n    \"Trips PY\", [Trips PY],\n    \"Trips YoY %\", [Trips YoY %]\n)",
+   "The five boroughs only (EWR, Unknown and N/A dropped)": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Pickup Zone'[Pickup Borough],\n    TREATAS ( { \"Bronx\", \"Brooklyn\", \"Manhattan\", \"Queens\", \"Staten Island\" }, 'Pickup Zone'[Pickup Borough] ),\n    FILTER ( ALL ( 'Date'[Year Month Number] ), 'Date'[Year Month Number] = 202501 ),\n    \"Trips\", [Trips],\n    \"Trips PY\", [Trips PY],\n    \"Trips YoY %\", [Trips YoY %]\n)"
+  }
+ },
+ "nyc-taxi-04": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Pickup Zone'[Pickup Borough],\n    FILTER ( ALL ( 'Date'[Year Month Number] ), 'Date'[Year Month Number] = 202501 ),\n    \"Trips\", [Trips],\n    \"Trips PY\", [Trips PY],\n    \"Trips YoY %\", [Trips YoY %]\n)",
+  "readings": {
+   "Every pickup borough in the zone lookup, including EWR, Unknown and N/A": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Pickup Zone'[Pickup Borough],\n    FILTER ( ALL ( 'Date'[Year Month Number] ), 'Date'[Year Month Number] = 202501 ),\n    \"Trips\", [Trips],\n    \"Trips PY\", [Trips PY],\n    \"Trips YoY %\", [Trips YoY %]\n)"
+  }
+ },
+ "nyc-taxi-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)",
+  "readings": {
+   "Total charged to passengers (total_amount), 1-31 Jan 2025 (all the 2025 data) vs 1-31 Jan 2024": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)",
+   "Metered fare only (fare_amount), same span": "EVALUATE\nVAR t =\n    ADDCOLUMNS (\n        VALUES ( 'Time of Day'[Day Part] ),\n        \"cur\", CALCULATE ( [Fare Revenue], DATESBETWEEN ( 'Date'[Date], DATE ( 2025, 1, 1 ), DATE ( 2025, 1, 31 ) ) ),\n        \"pri\", CALCULATE ( [Fare Revenue], DATESBETWEEN ( 'Date'[Date], DATE ( 2024, 1, 1 ), DATE ( 2024, 1, 31 ) ) )\n    )\nRETURN\n    SELECTCOLUMNS ( t, \"Day Part\", 'Time of Day'[Day Part], \"cur\", [cur], \"pri\", [pri], \"yoy\", DIVIDE ( [cur] - [pri], [pri] ) )"
+  }
+ },
+ "nyc-taxi-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)",
+  "readings": {
+   "Total charged to passengers (total_amount), 1-31 Jan 2025 (all the 2025 data) vs 1-31 Jan 2024": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)"
+  }
+ },
+ "nyc-taxi-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)",
+  "readings": {
+   "Total charged to passengers (total_amount), 1-31 Jan 2025 (all the 2025 data) vs 1-31 Jan 2024": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)",
+   "Metered fare only (fare_amount), same span": "EVALUATE\nVAR t =\n    ADDCOLUMNS (\n        VALUES ( 'Time of Day'[Day Part] ),\n        \"cur\", CALCULATE ( [Fare Revenue], DATESBETWEEN ( 'Date'[Date], DATE ( 2025, 1, 1 ), DATE ( 2025, 1, 31 ) ) ),\n        \"pri\", CALCULATE ( [Fare Revenue], DATESBETWEEN ( 'Date'[Date], DATE ( 2024, 1, 1 ), DATE ( 2024, 1, 31 ) ) )\n    )\nRETURN\n    SELECTCOLUMNS ( t, \"Day Part\", 'Time of Day'[Day Part], \"cur\", [cur], \"pri\", [pri], \"yoy\", DIVIDE ( [cur] - [pri], [pri] ) )"
+  }
+ },
+ "nyc-taxi-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)",
+  "readings": {
+   "Total charged to passengers (total_amount), 1-31 Jan 2025 (all the 2025 data) vs 1-31 Jan 2024": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Time of Day'[Day Part],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Total Revenue YTD\", [Total Revenue YTD],\n    \"Total Revenue PY YTD\", [Total Revenue PY YTD],\n    \"Total Revenue YTD YoY %\", [Total Revenue YTD YoY %]\n)"
+  }
+ }
+}

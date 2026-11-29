@@ -1,0 +1,217 @@
+table 'Fact Figure'
+
+	measure 'Figure Value' = SUM ( 'Fact Figure'[Value USD] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Total Revenues' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "rev_total" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Total Expenses' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "exp_total" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Revenues less Expenses' = IF ( NOT ISBLANK ( [Total Revenues] ) && NOT ISBLANK ( [Total Expenses] ), [Total Revenues] - [Total Expenses] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Net Position' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "np_total" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Unrestricted Net Position' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "np_unrestricted" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Total Assets' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "total_assets" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Total Liabilities' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "total_liabilities" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Net Pension Liability' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "net_pension_liability" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'General Fund Balance' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "general_fund_balance" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Property Tax Revenue' = CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "rev_property_tax" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Figures
+
+	measure 'Share of Total Expenses' = DIVIDE ( [Figure Value], CALCULATE ( [Total Expenses], REMOVEFILTERS ( Figure ) ) )
+		formatString: 0.0%
+		displayFolder: Shares
+
+	measure 'Share of Total Revenues' = DIVIDE ( [Figure Value], CALCULATE ( [Total Revenues], REMOVEFILTERS ( Figure ) ) )
+		formatString: 0.0%
+		displayFolder: Shares
+
+	measure 'Property Tax Share of Revenues' = DIVIDE ( [Property Tax Revenue], [Total Revenues] )
+		formatString: 0.0%
+		displayFolder: Shares
+
+	measure 'Business-Type Share of Expenses' = DIVIDE ( CALCULATE ( [Figure Value], KEEPFILTERS ( Figure[Figure ID] = "exp_business_type_total" ) ), [Total Expenses] )
+		formatString: 0.0%
+		displayFolder: Shares
+
+	measure 'Years per City' = MAXX ( VALUES ( City[City Key] ), CALCULATE ( DISTINCTCOUNT ( 'Fact Figure'[Fiscal Year End] ) ) )
+		formatString: 0
+		displayFolder: Per Resident
+
+	measure 'Revenues per Resident' = VAR Pop = SUMX ( FILTER ( City, NOT ISBLANK ( [Total Revenues] ) ), City[Population] ) RETURN IF ( [Years per City] <= 1, DIVIDE ( [Total Revenues], Pop ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Per Resident
+
+	measure 'Expenses per Resident' = VAR Pop = SUMX ( FILTER ( City, NOT ISBLANK ( [Total Expenses] ) ), City[Population] ) RETURN IF ( [Years per City] <= 1, DIVIDE ( [Total Expenses], Pop ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Per Resident
+
+	measure 'Net Position per Resident' = VAR Pop = SUMX ( FILTER ( City, NOT ISBLANK ( [Net Position] ) ), City[Population] ) RETURN IF ( [Years per City] <= 1, DIVIDE ( [Net Position], Pop ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Per Resident
+
+	measure 'Unrestricted Net Position per Resident' = VAR Pop = SUMX ( FILTER ( City, NOT ISBLANK ( [Unrestricted Net Position] ) ), City[Population] ) RETURN IF ( [Years per City] <= 1, DIVIDE ( [Unrestricted Net Position], Pop ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Per Resident
+
+	measure 'Net Pension Liability per Resident' = VAR Pop = SUMX ( FILTER ( City, NOT ISBLANK ( [Net Pension Liability] ) ), City[Population] ) RETURN IF ( [Years per City] <= 1, DIVIDE ( [Net Pension Liability], Pop ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Per Resident
+
+	measure 'Total Revenues Prior Year' = SUMX ( VALUES ( City[City Key] ), VAR FYE = CALCULATE ( MAX ( 'Fact Figure'[Fiscal Year End] ) ) RETURN IF ( CALCULATE ( DISTINCTCOUNT ( 'Fact Figure'[Fiscal Year End] ) ) = 1, CALCULATE ( [Total Revenues], REMOVEFILTERS ( 'Fiscal Year End' ), REMOVEFILTERS ( 'Year Position' ), REMOVEFILTERS ( Report ), 'Fiscal Year End'[Year] = YEAR ( FYE ) - 1 ) ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Revenue Growth %' = VAR Both = FILTER ( VALUES ( City[City Key] ), NOT ISBLANK ( [Total Revenues] ) && NOT ISBLANK ( [Total Revenues Prior Year] ) ) RETURN DIVIDE ( SUMX ( Both, [Total Revenues] - [Total Revenues Prior Year] ), SUMX ( Both, [Total Revenues Prior Year] ) )
+		formatString: 0.0%
+		displayFolder: Time
+
+	measure 'Total Expenses Prior Year' = SUMX ( VALUES ( City[City Key] ), VAR FYE = CALCULATE ( MAX ( 'Fact Figure'[Fiscal Year End] ) ) RETURN IF ( CALCULATE ( DISTINCTCOUNT ( 'Fact Figure'[Fiscal Year End] ) ) = 1, CALCULATE ( [Total Expenses], REMOVEFILTERS ( 'Fiscal Year End' ), REMOVEFILTERS ( 'Year Position' ), REMOVEFILTERS ( Report ), 'Fiscal Year End'[Year] = YEAR ( FYE ) - 1 ) ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Expense Growth %' = VAR Both = FILTER ( VALUES ( City[City Key] ), NOT ISBLANK ( [Total Expenses] ) && NOT ISBLANK ( [Total Expenses Prior Year] ) ) RETURN DIVIDE ( SUMX ( Both, [Total Expenses] - [Total Expenses Prior Year] ), SUMX ( Both, [Total Expenses Prior Year] ) )
+		formatString: 0.0%
+		displayFolder: Time
+
+	measure 'Figures Read' = COUNTROWS ( 'Fact Figure' )
+		formatString: #,0
+		displayFolder: Coverage
+
+	measure 'Cities Reporting' = DISTINCTCOUNT ( 'Fact Figure'[City Key] )
+		formatString: #,0
+		displayFolder: Coverage
+
+	measure 'Hand-Checked Figures' = SUM ( 'Fact Figure'[Hand Checked] )
+		formatString: #,0
+		displayFolder: Coverage
+
+	measure 'Cities with Sums OK' = CALCULATE ( [Cities Reporting], KEEPFILTERS ( City[Table Sums OK] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Coverage
+
+	measure 'Cities with Negative Unrestricted Net Position' = COUNTROWS ( FILTER ( VALUES ( City[City Key] ), [Unrestricted Net Position] < 0 ) )
+		formatString: #,0
+		displayFolder: Coverage
+
+	measure Attribution = "Read by our data factory from each city's audited Annual Comprehensive Financial Report (ACFR); every figure cites its PDF and page. Population: Census Bureau Vintage 2024."
+		formatString: @
+		displayFolder: About
+
+	column 'Row ID'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Row ID
+
+	column 'City Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: City Key
+
+	column 'Fiscal Year End'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Fiscal Year End
+
+	column 'Year Position'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Year Position
+
+	column 'Figure ID'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Figure ID
+
+	column 'Report Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Report Key
+
+	column 'Source Label'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Source Label
+
+	column 'Value USD'
+		isAvailableInMdx: false
+		dataType: decimal
+		formatString: \$#,0;(\$#,0);\$#,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Value USD
+
+	column Page
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Page
+
+	column 'Extraction Method'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Extraction Method
+
+	column 'Hand Checked'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Hand Checked
+
+	partition 'Fact Figure' = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(FinanceFiles{[Name = "figures.parquet"]}[Content]),
+					Kept = Table.SelectColumns(Raw, {"row_id", "city_key", "fiscal_year_end", "year_position", "figure_id", "report_key", "source_label", "value_usd", "page", "extraction_method", "hand_checked"}),
+					Renamed = Table.RenameColumns(Kept, {{"row_id", "Row ID"}, {"city_key", "City Key"}, {"fiscal_year_end", "Fiscal Year End"}, {"year_position", "Year Position"}, {"figure_id", "Figure ID"}, {"report_key", "Report Key"}, {"source_label", "Source Label"}, {"value_usd", "Value USD"}, {"page", "Page"}, {"extraction_method", "Extraction Method"}, {"hand_checked", "Hand Checked"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Row ID", type text}, {"City Key", type text}, {"Fiscal Year End", type date}, {"Year Position", type text}, {"Figure ID", type text}, {"Report Key", type text}, {"Source Label", type text}, {"Value USD", Currency.Type}, {"Page", Int64.Type}, {"Extraction Method", type text}, {"Hand Checked", Int64.Type}})
+				in
+					Typed

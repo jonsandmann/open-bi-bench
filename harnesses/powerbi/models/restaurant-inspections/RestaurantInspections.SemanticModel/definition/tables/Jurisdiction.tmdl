@@ -1,0 +1,78 @@
+table Jurisdiction
+
+	column 'Jurisdiction Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Jurisdiction Key
+
+	column Jurisdiction
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Jurisdiction
+
+	column Country
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Country
+
+	column Publisher
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Publisher
+
+	column 'Scoring System'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Scoring System
+
+	column 'Fail Means'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fail Means
+
+	column 'Critical Means'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Critical Means
+
+	column 'Publishes Violations'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Publishes Violations
+
+	column 'Publishes Verdict'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Publishes Verdict
+
+	column 'Data From'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Data From
+
+	column Licence
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Licence
+
+	partition Jurisdiction = m
+		mode: import
+		source =
+				#table(
+					type table [Jurisdiction Key = text, Jurisdiction = text, Country = text, Publisher = text, Scoring System = text, Fail Means = text, Critical Means = text, Publishes Violations = logical, Publishes Verdict = logical, Data From = date, Licence = text],
+					{
+						{"nyc", "New York City", "United States", "NYC DOHMH, Restaurant Inspection Results (43nn-pn8j)", "Points, lower is better: 0-13 A, 14-27 B, 28+ C; the letter is posted only after a graded inspection", "No published fail. Tier 3 = a C grade, 28+ points on an ungraded initial inspection, or a closure by DOHMH", "Published Critical flag (the narrowest definition of the ten)", true, true, #date(2023, 1, 1), "NYC Open Data terms, no restrictions"},
+						{"chicago", "Chicago", "United States", "Chicago CDPH, Food Inspections (4ijn-s7e5)", "Pass / Pass w/ Conditions / Fail on the FDA form", "Fail: violations to correct, re-inspection ordered", "FDA form items 1-29 (risk factors and public-health interventions)", true, true, #date(2023, 1, 1), "City of Chicago Data Terms of Use"},
+						{"king_county", "King County, WA (Seattle)", "United States", "Public Health - Seattle & King County (r878-4sxa)", "Red (critical) and blue points; Satisfactory / Unsatisfactory", "Unsatisfactory: any red critical item; re-inspection ordered", "Published red violation type", true, true, #date(2023, 1, 1), "Public domain"},
+						{"austin", "Austin / Travis County, TX", "United States", "Austin Public Health (ecmv-9xxi)", "100-point deduction score: 90+ green, 70-89 yellow, under 70 red", "Score under 70", "No violations published", false, true, #date(2023, 11, 1), "Public domain"},
+						{"montgomery", "Montgomery County, MD", "United States", "Montgomery County HHS, Food Inspection Data from July 2024 (dkrp-gr48)", "Pass / Fail / Closed on a 16-item compliance form", "Fail or Closed", "Derived: the category is an FDA risk factor (no flag published)", true, true, #date(2024, 6, 1), "Public domain"},
+						{"delaware", "Delaware (state)", "United States", "Delaware Division of Public Health (384s-wygj)", "None published; violations cited by FDA Food Code section", "No verdict published", "Derived: the category is an FDA risk factor (no flag published)", true, false, #date(2024, 11, 1), "Public domain"},
+						{"marin", "Marin County, CA", "United States", "Marin County EHS (73zb-z5me)", "Placard: Green pass / Yellow conditional pass / Red closed", "Red placard: closed", "Published major violation flag", true, true, #date(2023, 1, 1), "Open Database License (ODbL), attribution and share-alike"},
+						{"ny_state", "New York State (outside NYC, district offices)", "United States", "NYSDOH, Food Service Establishment Inspections (2hcc-shji)", "None published; counts of critical and non-critical violations", "No verdict published", "Published critical violation flag", true, false, #date(2023, 1, 1), "OPEN-NY Terms of Use"},
+						{"boston", "Boston", "United States", "Boston ISD, Food Establishment Inspections", "Pass / Fail (HE_ codes); violation levels core, priority foundation, priority", "Fail (HE_Fail and its variants), a hearing, a permit suspension or a closure; in the published file every listed violation comes with a fail", "Published levels ** and *** (priority foundation and priority)", true, true, #date(2023, 1, 1), "Open Data Commons PDDL (public domain)"},
+						{"toronto", "Toronto, ON", "Canada", "Toronto Public Health, DineSafe", "Pass / Conditional Pass / Closed; infractions Minor / Significant / Crucial", "Closed. Toronto's re-inspection-ordered verdict is Conditional Pass (tier 2)", "Published Crucial and Significant (wider than NYC's Critical)", true, true, #date(2023, 11, 1), "Open Government Licence - Toronto, attribution required"}
+					}
+				)

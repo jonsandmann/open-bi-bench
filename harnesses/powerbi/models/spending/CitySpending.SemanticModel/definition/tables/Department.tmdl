@@ -1,0 +1,28 @@
+table Department
+
+	column 'Department Key'
+		dataType: int64
+		isKey
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Department Key
+
+	column Department
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Department
+
+	column 'Department City'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Department City
+
+	partition Department = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(SpendingFiles{[Name = "departments.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"department_key", "Department Key"}, {"city", "Department City"}, {"department", "Department"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Department Key", Int64.Type}, {"Department City", type text}, {"Department", type text}})
+				in
+					Typed

@@ -1,0 +1,36 @@
+table 'Dropoff Zone'
+
+	column 'Dropoff Location ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Dropoff Location ID
+
+	column 'Dropoff Borough'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Dropoff Borough
+
+	column 'Dropoff Zone Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Dropoff Zone Name
+
+	column 'Dropoff Service Zone'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Dropoff Service Zone
+
+	partition 'Dropoff Zone' = m
+		mode: import
+		source =
+			let
+				Source = TaxiZoneLookup,
+				Renamed = Table.RenameColumns(
+					Source,
+					{{"Location ID", "Dropoff Location ID"}, {"Borough", "Dropoff Borough"}, {"Zone", "Dropoff Zone Name"}, {"Service Zone", "Dropoff Service Zone"}}
+				)
+			in
+				Renamed

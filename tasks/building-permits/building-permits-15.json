@@ -1,0 +1,124 @@
+{
+ "id": "building-permits-15",
+ "model": "building-permits",
+ "split": "dev",
+ "question": "For permits issued in calendar year 2025, how many new housing units did each jurisdiction authorize? Include only jurisdictions that publish a usable housing-unit count.",
+ "format": "Columns: jurisdiction (as named in the data, e.g. `Seattle, WA`), housing_units (a count of dwelling units).",
+ "columns": [
+  "jurisdiction",
+  "housing_units"
+ ],
+ "column_types": [
+  "text",
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Units on permits issued in 2025, each unit counted once (the de-duplicated housing-unit count), jurisdictions with no usable count left out",
+   "sql": "SELECT f.jurisdiction, sum(f.housing_units_contribution) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 GROUP BY 1 HAVING count(f.housing_units_contribution) > 0",
+   "rows": [
+    [
+     "San Francisco, CA",
+     1443
+    ],
+    [
+     "Seattle, WA",
+     4939
+    ],
+    [
+     "New York, NY",
+     18438
+    ],
+    [
+     "Chicago, IL",
+     3641
+    ],
+    [
+     "Los Angeles, CA",
+     11258
+    ],
+    [
+     "Austin, TX",
+     8284
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Summing the published units added by jurisdiction (wrong: Austin copies a project's units onto every related permit, other cities publish units on alterations, Montgomery County's placeholder comes back)",
+   "sql": "SELECT f.jurisdiction, sum(f.units_added) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 GROUP BY 1 HAVING count(f.units_added) > 0",
+   "rows": [
+    [
+     "San Francisco, CA",
+     2835
+    ],
+    [
+     "Seattle, WA",
+     6409
+    ],
+    [
+     "Chicago, IL",
+     4603
+    ],
+    [
+     "New York, NY",
+     23082
+    ],
+    [
+     "Montgomery County, MD",
+     915
+    ],
+    [
+     "Los Angeles, CA",
+     17367
+    ],
+    [
+     "Austin, TX",
+     11164
+    ]
+   ]
+  },
+  {
+   "reading": "Counting only the new-residential category (wrong: drops Los Angeles mixed-use apartments filed as new non-residential)",
+   "sql": "SELECT f.jurisdiction, sum(f.housing_units_contribution) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 AND f.category_key = 'new_residential' GROUP BY 1 HAVING count(f.housing_units_contribution) > 0",
+   "rows": [
+    [
+     "Chicago, IL",
+     3641
+    ],
+    [
+     "New York, NY",
+     18438
+    ],
+    [
+     "Los Angeles, CA",
+     10626
+    ],
+    [
+     "Austin, TX",
+     8284
+    ],
+    [
+     "San Francisco, CA",
+     1443
+    ],
+    [
+     "Seattle, WA",
+     4939
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "group-by",
+  "filter",
+  "double-counting",
+  "blank-vs-zero"
+ ],
+ "tier": 4,
+ "notes": "Plain-question variant of building-permits-07 (the question does not name the trap); same gold. Sum of the de-duplicated housing-unit contribution (Austin related permits counted once, Los Angeles mixed-use apartments included) over permits issued in 2025, by jurisdiction. Boston, New Orleans and Montgomery County, MD publish no usable housing-unit count, so their housing units are blank (the view sets them to null; the file holds 0 for Boston and New Orleans and a 1-per-house placeholder for Montgomery County). Summing the published units added double counts Austin. The original audited figure included Philadelphia; the public data leaves Philadelphia out (no reuse licence), so the gold is over nine jurisdictions. Every other permit row is identical to the original input.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

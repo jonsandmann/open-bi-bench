@@ -1,0 +1,167 @@
+table 'Fact Sale'
+
+	measure Sales = CALCULATE ( COUNTROWS ( 'Fact Sale' ), KEEPFILTERS ( 'Fact Sale'[Is Standard Sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'All records' = COUNTROWS ( 'Fact Sale' )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'Deleted records' = CALCULATE ( [All records], KEEPFILTERS ( 'Record Status'[Record Status] = "Deleted" ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'Additional transfers' = CALCULATE ( [All records], KEEPFILTERS ( Category[Category] = "Additional" ), KEEPFILTERS ( 'Record Status'[Record Status] <> "Deleted" ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'Median price' = CALCULATE ( MEDIAN ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Fact Sale'[Is Standard Sale] = TRUE () ) )
+		formatString: \£#,0
+		displayFolder: Price
+
+	measure 'Mean price' = CALCULATE ( AVERAGE ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Fact Sale'[Is Standard Sale] = TRUE () ) )
+		formatString: \£#,0
+		displayFolder: Price
+
+	measure 'Total consideration' = CALCULATE ( SUM ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Fact Sale'[Is Standard Sale] = TRUE () ) )
+		formatString: \£#,0
+		displayFolder: Price
+
+	measure 'Lowest price' = CALCULATE ( MIN ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Fact Sale'[Is Standard Sale] = TRUE () ) )
+		formatString: \£#,0
+		displayFolder: Price
+
+	measure 'Highest price' = CALCULATE ( MAX ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Fact Sale'[Is Standard Sale] = TRUE () ) )
+		formatString: \£#,0
+		displayFolder: Price
+
+	measure 'Share of sales' =
+			DIVIDE (
+				[Sales],
+				CALCULATE ( [Sales], REMOVEFILTERS ( Location ), REMOVEFILTERS ( 'Property Type' ), REMOVEFILTERS ( Duration ), REMOVEFILTERS ( Build ) )
+			)
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Freehold share' = DIVIDE ( CALCULATE ( [Sales], KEEPFILTERS ( Duration[Duration Code] = "F" ) ), [Sales] )
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'New build sales' = CALCULATE ( [Sales], KEEPFILTERS ( Build[Build] = "New build" ) )
+		formatString: #,0
+		displayFolder: Mix
+
+	measure 'Sales under £250,000' = CALCULATE ( [Sales], KEEPFILTERS ( 'Fact Sale'[Price GBP] < 250000 ) )
+		formatString: #,0
+		displayFolder: Mix
+
+	measure 'Sales of £1 million or more' = CALCULATE ( [Sales], KEEPFILTERS ( 'Fact Sale'[Price GBP] >= 1000000 ) )
+		formatString: #,0
+		displayFolder: Mix
+
+	measure 'Share of consideration' =
+			DIVIDE (
+				[Total consideration],
+				CALCULATE ( [Total consideration], REMOVEFILTERS ( Location ), REMOVEFILTERS ( 'Property Type' ), REMOVEFILTERS ( Duration ), REMOVEFILTERS ( Build ) )
+			)
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Sales prior month' = CALCULATE ( [Sales], DATEADD ( 'Date'[Date], -1, MONTH ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Median price prior month' = CALCULATE ( [Median price], DATEADD ( 'Date'[Date], -1, MONTH ) )
+		formatString: \£#,0
+		displayFolder: Time
+
+	measure 'Median price change' =
+			VAR CurrentMedian = [Median price]
+			VAR PriorMedian = [Median price prior month]
+			RETURN
+				IF ( NOT ISBLANK ( CurrentMedian ) && NOT ISBLANK ( PriorMedian ), CurrentMedian - PriorMedian )
+		formatString: +\£#,0;-\£#,0;\£0
+		displayFolder: Time
+
+	measure Attribution =
+			"Contains HM Land Registry data © Crown copyright and database right "
+				& FORMAT ( YEAR ( CALCULATE ( MAX ( 'Fact Sale'[Transfer Date] ), REMOVEFILTERS () ) ), "0" )
+				& ". This data is licensed under the Open Government Licence v3.0."
+		formatString: @
+		displayFolder: About
+
+	column 'Transaction ID'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Transaction ID
+
+	column 'Transfer Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Transfer Date
+
+	column 'Price GBP'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: \£#,0
+		summarizeBy: none
+		sourceColumn: Price GBP
+
+	column 'Property Type Code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Property Type Code
+
+	column 'Duration Code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Duration Code
+
+	column Build
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Build
+
+	column Category
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Category
+
+	column 'Record Status'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Record Status
+
+	column 'Is Standard Sale'
+		dataType: boolean
+		isHidden
+		isAvailableInMdx: false
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		summarizeBy: none
+		sourceColumn: Is Standard Sale
+
+	column 'Location Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Location Key
+
+	partition 'Fact Sale' = m
+		mode: import
+		source =
+			let
+				Source = PricePaid,
+				Fact = Table.SelectColumns(Source, {"Transaction ID", "Transfer Date", "Price GBP", "Property Type Code", "Duration Code", "Build", "Category", "Record Status", "Is Standard Sale", "Location Key"})
+			in
+				Fact

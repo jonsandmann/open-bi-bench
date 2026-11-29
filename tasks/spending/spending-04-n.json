@@ -1,0 +1,178 @@
+{
+ "id": "spending-04-n",
+ "model": "spending",
+ "split": "dev",
+ "question": "How did each city's spending change from fiscal 2025 to fiscal 2026?",
+ "format": "Columns, in order: city, spending_fy2026, spending_fy2025, yoy. City as its key (e.g. los-angeles); dollars; yoy as a fraction (0.05 = 5%).",
+ "columns": [
+  "city",
+  "spending_fy2026",
+  "spending_fy2025",
+  "yoy"
+ ],
+ "column_types": [
+  "text",
+  "amount",
+  "amount",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Cities with both years loaded only",
+   "sql": "WITH a AS (SELECT city, sum(amount) FILTER (WHERE fiscal_year = 2026) AS s26, sum(amount) FILTER (WHERE fiscal_year = 2025) AS s25 FROM fact_payment GROUP BY city)\nSELECT city, s26 AS spending_fy2026, s25 AS spending_fy2025, (s26 - s25) / s25 AS yoy FROM a WHERE s26 IS NOT NULL AND s25 IS NOT NULL",
+   "rows": [
+    [
+     "los-angeles",
+     14214487556.41,
+     13223890843.35,
+     0.07490962567633028
+    ],
+    [
+     "austin",
+     4024989549.44,
+     3723618481.04,
+     0.08093500178241343
+    ],
+    [
+     "boston",
+     1370139850.95,
+     1482640300.66,
+     -0.07587845120621652
+    ],
+    [
+     "cincinnati",
+     817364642.96,
+     717554796.7,
+     0.13909717657664708
+    ],
+    [
+     "san-francisco",
+     16850275556.55,
+     16758314597.11,
+     0.005487482581085977
+    ]
+   ]
+  },
+  {
+   "reading": "Every city with either year, the missing year and the change left blank (Dallas, Chicago, Kansas City)",
+   "sql": "WITH a AS (SELECT city, sum(amount) FILTER (WHERE fiscal_year = 2026) AS s26, sum(amount) FILTER (WHERE fiscal_year = 2025) AS s25 FROM fact_payment GROUP BY city)\nSELECT city, s26 AS spending_fy2026, s25 AS spending_fy2025, (s26 - s25) / s25 AS yoy FROM a WHERE s26 IS NOT NULL OR s25 IS NOT NULL",
+   "rows": [
+    [
+     "chicago",
+     null,
+     10683286775.11,
+     null
+    ],
+    [
+     "kansas-city",
+     null,
+     2090812334.57,
+     null
+    ],
+    [
+     "austin",
+     4024989549.44,
+     3723618481.04,
+     0.08093500178241343
+    ],
+    [
+     "los-angeles",
+     14214487556.41,
+     13223890843.35,
+     0.07490962567633028
+    ],
+    [
+     "boston",
+     1370139850.95,
+     1482640300.66,
+     -0.07587845120621652
+    ],
+    [
+     "cincinnati",
+     817364642.96,
+     717554796.7,
+     0.13909717657664708
+    ],
+    [
+     "san-francisco",
+     16850275556.55,
+     16758314597.11,
+     0.005487482581085977
+    ],
+    [
+     "dallas",
+     2125103654.08,
+     null,
+     null
+    ]
+   ],
+   "strict_blank": true
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Every city, a missing year counted as zero (wrong: Dallas has no FY2025 and Chicago and Kansas City no FY2026 loaded; a missing year is not zero spending)",
+   "sql": "WITH a AS (SELECT city, sum(amount) FILTER (WHERE fiscal_year = 2026) AS s26, sum(amount) FILTER (WHERE fiscal_year = 2025) AS s25 FROM fact_payment GROUP BY city)\nSELECT city, coalesce(s26, 0) AS spending_fy2026, coalesce(s25, 0) AS spending_fy2025, CASE WHEN coalesce(s25, 0) <> 0 THEN (coalesce(s26, 0) - s25) / s25 END AS yoy FROM a ",
+   "rows": [
+    [
+     "chicago",
+     0.0,
+     10683286775.11,
+     -1.0
+    ],
+    [
+     "kansas-city",
+     0.0,
+     2090812334.57,
+     -1.0
+    ],
+    [
+     "los-angeles",
+     14214487556.41,
+     13223890843.35,
+     0.07490962567633028
+    ],
+    [
+     "austin",
+     4024989549.44,
+     3723618481.04,
+     0.08093500178241343
+    ],
+    [
+     "boston",
+     1370139850.95,
+     1482640300.66,
+     -0.07587845120621652
+    ],
+    [
+     "san-francisco",
+     16850275556.55,
+     16758314597.11,
+     0.005487482581085977
+    ],
+    [
+     "cincinnati",
+     817364642.96,
+     717554796.7,
+     0.13909717657664708
+    ],
+    [
+     "dallas",
+     2125103654.08,
+     0.0,
+     null
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "ratio",
+  "prior-period"
+ ],
+ "tier": 3,
+ "notes": "Data rules: spending is the sum of every payment line, reversals (negative lines) included; amounts as published, to the cent; fiscal years are named by the year they end in (Chicago and Kansas City are calendar years). yoy unrounded. Atlanta is not in the public data (it states no licence), so the original audited answer's Atlanta row is gone; every other city's figure is unchanged (the other eight cities' lines are identical to the original input).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

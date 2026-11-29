@@ -1,0 +1,5 @@
+expression EiaBaseUrl = "https://www.eia.gov/electricity/data/eia861m/" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+expression CalendarStart = #date(2010, 1, 1) meta [IsParameterQuery = true, Type = "Date", IsParameterQueryRequired = true]
+
+expression CalendarEnd = Date.EndOfYear(Date.From(DateTime.FixedLocalNow()))

@@ -1,0 +1,52 @@
+{
+ "id": "building-permits-01-n",
+ "model": "building-permits",
+ "split": "dev",
+ "question": "How many new homes did our nine cities approve altogether in 2025, counting only the cities that publish a usable housing-unit count?",
+ "format": "One number: housing_units (a count of dwelling units).",
+ "columns": [
+  "housing_units"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Units on permits issued in 2025, each unit counted once; the three places that publish no usable unit count add nothing",
+   "sql": "SELECT sum(f.housing_units_contribution) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025",
+   "rows": [
+    [
+     48003
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Summing the published units added (wrong: Austin copies a project's units onto every related permit, alterations publish units, and Montgomery County's 1-per-house placeholder comes back)",
+   "sql": "SELECT sum(f.units_added) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025",
+   "rows": [
+    [
+     66375
+    ]
+   ]
+  },
+  {
+   "reading": "Counting only the new-residential category (wrong: drops Los Angeles mixed-use apartments filed as new non-residential)",
+   "sql": "SELECT sum(f.housing_units_contribution) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 AND f.category_key = 'new_residential'",
+   "rows": [
+    [
+     47371
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "'Approve' means issued. Boston, New Orleans and Montgomery County, MD publish no usable housing-unit count, so their housing units are blank (the view sets them to null; the file holds 0 for Boston and New Orleans and a 1-per-house placeholder for Montgomery County). The original audited figure included Philadelphia; the public data leaves Philadelphia out (no reuse licence), so the gold is over nine jurisdictions. Every other permit row is identical to the original input. Question reworded from 'ten cities' to 'nine cities'.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

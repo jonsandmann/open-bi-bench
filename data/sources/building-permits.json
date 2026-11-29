@@ -1,0 +1,13 @@
+{
+    "hf_repo": "jonsandmann/building-permits",
+    "revision": "0e69be4274fdd01c5ab2c17dcb20daa233268c42",
+    "license": "Each city's own terms, no single licence: Seattle, Austin and Montgomery County public domain; New Orleans CC0 1.0; San Francisco and Boston ODC PDDL; New York under the NYC Open Data Terms of Use; Los Angeles states none; Chicago under the City of Chicago Data Portal Terms of Use (its disclaimer must travel with the data). The compilation (schema, category mapping) is CC0 1.0.",
+    "license_url": "https://huggingface.co/datasets/jonsandmann/building-permits/blob/0e69be4274fdd01c5ab2c17dcb20daa233268c42/LICENSE.md",
+    "files": [
+        {
+            "path": "data/permits_slim.parquet",
+            "sha256": "f3e934bbb15f102e67c6bcbb7d78fc4384652f1d72bf9ab20a8787c22bb4ffd7",
+            "size": 14238161
+        }
+    ]
+}

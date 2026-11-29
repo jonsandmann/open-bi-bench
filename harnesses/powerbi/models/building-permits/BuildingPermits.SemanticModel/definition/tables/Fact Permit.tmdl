@@ -1,0 +1,191 @@
+table 'Fact Permit'
+
+	measure Permits = COUNTROWS ( 'Fact Permit' )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Housing Units' = SUM ( 'Fact Permit'[Housing Units Contribution] )
+		formatString: #,0
+		displayFolder: Housing
+
+	measure 'Housing Units per 1,000 per Year' =
+			VAR Years = CALCULATE ( DISTINCTCOUNT ( 'Issue Date'[Year] ), 'Fact Permit'[Housing Units Contribution] <> 0 )
+			VAR Pop = MAX ( Jurisdiction[Population] )
+			VAR One = DISTINCTCOUNT ( Jurisdiction[Jurisdiction] ) = 1
+			RETURN
+				IF ( One, DIVIDE ( [Housing Units], Years * Pop ) * 1000 )
+		formatString: 0.00
+		displayFolder: Housing
+
+	measure 'Units in 200+ Permits' = CALCULATE ( [Housing Units], KEEPFILTERS ( 'Fact Permit'[Units Added] >= 200 ) )
+		formatString: #,0
+		displayFolder: Housing
+
+	measure 'Share of Units in 200+ Permits' = DIVIDE ( [Units in 200+ Permits], [Housing Units] )
+		formatString: 0%
+		displayFolder: Housing
+
+	measure 'Median Days Apply to Issue' = MEDIAN ( 'Fact Permit'[Days Apply To Issue] )
+		formatString: #,0
+		displayFolder: Speed
+
+	measure 'Same-Day Issue Share' = DIVIDE ( COALESCE ( CALCULATE ( [Permits], KEEPFILTERS ( 'Fact Permit'[Days Apply To Issue] == 0 ) ), 0 ), CALCULATE ( [Permits], KEEPFILTERS ( NOT ISBLANK ( 'Fact Permit'[Days Apply To Issue] ) ) ) )
+		formatString: 0%
+		displayFolder: Speed
+
+	measure 'Valuation USD' = SUM ( 'Fact Permit'[Valuation Usable] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Value
+
+	measure 'New Construction Valuation' = CALCULATE ( [Valuation USD], KEEPFILTERS ( Category[Work Class] = "new" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Value
+
+	measure 'Last Issue Date' = MAX ( 'Fact Permit'[Issued Date] )
+		isHidden
+		formatString: yyyy-mm-dd
+		displayFolder: Time
+
+	measure 'Permits Prior Year' =
+			VAR LastDay = [Last Issue Date]
+			RETURN
+				CALCULATE ( [Permits], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Issue Date'[Date] ), 'Issue Date'[Date] <= LastDay ) ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Permits YoY %' = DIVIDE ( [Permits] - [Permits Prior Year], [Permits Prior Year] )
+		formatString: 0.0%
+		displayFolder: Time
+
+	measure 'Housing Units Prior Year' =
+			VAR LastDay = [Last Issue Date]
+			RETURN
+				CALCULATE ( [Housing Units], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Issue Date'[Date] ), 'Issue Date'[Date] <= LastDay ) ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Housing Units YoY %' = DIVIDE ( [Housing Units] - [Housing Units Prior Year], [Housing Units Prior Year] )
+		formatString: 0.0%
+		displayFolder: Time
+
+	measure Applications = CALCULATE ( [Permits], KEEPFILTERS ( NOT ISBLANK ( 'Fact Permit'[Applied Date] ) ) )
+		formatString: #,0
+		displayFolder: Pipeline
+
+	measure 'Finaled Permits' = CALCULATE ( [Permits], KEEPFILTERS ( NOT ISBLANK ( 'Fact Permit'[Final Date] ) ) )
+		formatString: #,0
+		displayFolder: Pipeline
+
+	measure Attribution = "Joined from ten open building-permit datasets (Seattle SDCI, NYC DOB, Chicago, San Francisco DBI, Los Angeles LADBS, Austin DSD, Boston ISD, Philadelphia L&I, New Orleans Safety & Permits, Montgomery County MD DPS). Population: Census Bureau Vintage 2024. See each Jurisdiction[Licence]."
+		formatString: @
+		displayFolder: About
+
+	column 'Permit Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Permit Key
+
+	column Jurisdiction
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Jurisdiction
+
+	column 'Category Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Category Key
+
+	column 'Work Class'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Work Class
+
+	column 'Use Class'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Use Class
+
+	column Status
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Status
+
+	column 'Applied Date'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Applied Date
+
+	column 'Issued Date'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Issued Date
+
+	column 'Final Date'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Final Date
+
+	column 'Units Added'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Units Added
+
+	column 'Housing Units Contribution'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Housing Units Contribution
+
+	column 'Valuation Usable'
+		isAvailableInMdx: false
+		dataType: decimal
+		formatString: \$#,0;(\$#,0);\$#,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Valuation Usable
+
+	column 'Days Apply To Issue'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Days Apply To Issue
+
+	partition 'Fact Permit' = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(PermitFiles{[Name = "permits.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"permit_key", "Permit Key"}, {"jurisdiction", "Jurisdiction"}, {"category_key", "Category Key"}, {"work_class", "Work Class"}, {"use_class", "Use Class"}, {"status", "Status"}, {"applied_date", "Applied Date"}, {"issued_date", "Issued Date"}, {"final_date", "Final Date"}, {"units_added", "Units Added"}, {"housing_units", "Housing Units Contribution"}, {"valuation_usable", "Valuation Usable"}, {"days_apply_to_issue", "Days Apply To Issue"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Permit Key", type text}, {"Jurisdiction", type text}, {"Category Key", type text}, {"Work Class", type text}, {"Use Class", type text}, {"Status", type text}, {"Applied Date", type date}, {"Issued Date", type date}, {"Final Date", type date}, {"Units Added", Int64.Type}, {"Housing Units Contribution", Int64.Type}, {"Valuation Usable", Currency.Type}, {"Days Apply To Issue", Int64.Type}}),
+					NoUnits = {"Boston, MA", "New Orleans, LA", "Montgomery County, MD"},
+					UnitsPublished = Table.ReplaceValue(Typed, each [Housing Units Contribution], each if List.Contains(NoUnits, [Jurisdiction]) then null else [Housing Units Contribution], Replacer.ReplaceValue, {"Housing Units Contribution"})
+				in
+					UnitsPublished

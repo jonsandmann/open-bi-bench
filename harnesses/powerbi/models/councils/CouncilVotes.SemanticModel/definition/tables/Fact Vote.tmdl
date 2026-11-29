@@ -1,0 +1,101 @@
+table 'Fact Vote'
+
+	measure 'Member Vote Rows' = COUNTROWS ( 'Fact Vote' )
+		formatString: #,0
+		displayFolder: Votes
+
+	measure 'Member Votes' = DISTINCTCOUNT ( 'Fact Vote'[Vote Key] )
+		formatString: #,0
+		displayFolder: Votes
+
+	measure 'No Votes' = CALCULATE ( [Member Votes], KEEPFILTERS ( 'Vote Value'[Vote Group] = "No" ) )
+		formatString: #,0
+		displayFolder: Dissent
+
+	measure Absences = CALCULATE ( [Member Votes], KEEPFILTERS ( 'Vote Value'[Vote Group] = "Absent" ) )
+		formatString: #,0
+		displayFolder: Votes
+
+	measure 'Members with a No' = COUNTROWS ( FILTER ( VALUES ( 'Member'[Member Key] ), [No Votes] > 0 ) )
+		formatString: #,0
+		displayFolder: Dissent
+
+	measure 'Top Dissenter No Votes' = MAXX ( VALUES ( 'Member'[Member Key] ), [No Votes] )
+		formatString: #,0
+		displayFolder: Dissent
+
+	measure 'Top Dissenter Share' = DIVIDE ( [Top Dissenter No Votes], [No Votes] )
+		formatString: 0.0%
+		displayFolder: Dissent
+
+	measure 'Top Dissenter' = IF ( [No Votes] > 0, MAXX ( TOPN ( 1, VALUES ( 'Member'[Member] ), [No Votes], DESC, 'Member'[Member], ASC ), 'Member'[Member] ) )
+		formatString: @
+		displayFolder: Dissent
+
+	column 'Vote Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Vote Key
+
+	column 'Item Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Item Key
+
+	column 'Member Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Member Key
+
+	column City
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'Meeting Date'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Meeting Date
+
+	column Topic
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Topic
+
+	column Consent
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Consent
+
+	column 'Vote Value'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Vote Value
+
+	partition 'Fact Vote' = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(CouncilFiles{[Name = "votes.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"vote_key", "Vote Key"}, {"item_key", "Item Key"}, {"member_key", "Member Key"}, {"city", "City"}, {"meeting_date", "Meeting Date"}, {"topic", "Topic"}, {"consent", "Consent"}, {"vote_value", "Vote Value"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Vote Key", type text}, {"Item Key", type text}, {"Member Key", type text}, {"City", type text}, {"Meeting Date", type date}, {"Topic", type text}, {"Consent", Int64.Type}, {"Vote Value", type text}})
+				in
+					Typed

@@ -1,0 +1,238 @@
+table 'Fact Detection'
+
+	measure Detections =
+			VAR Picked = ISFILTERED ( Source ) || ISFILTERED ( Satellite )
+			VAR SourceCount = COUNTROWS ( INTERSECT ( VALUES ( Source[Source] ), VALUES ( Satellite[Source] ) ) )
+			RETURN
+				SWITCH (
+					TRUE (),
+					NOT Picked, CALCULATE ( COUNTROWS ( 'Fact Detection' ), Source[Source] = "VIIRS NOAA-20" ),
+					SourceCount = 1, COUNTROWS ( 'Fact Detection' )
+				)
+		formatString: #,0
+		displayFolder: Detections
+
+	measure 'Detections in source' =
+			IF (
+				COUNTROWS ( INTERSECT ( VALUES ( Source[Source] ), VALUES ( Satellite[Source] ) ) ) = 1,
+				COUNTROWS ( 'Fact Detection' )
+			)
+		formatString: #,0
+		displayFolder: Detections
+
+	measure 'Vegetation detections' = CALCULATE ( [Detections], KEEPFILTERS ( 'Hotspot Type'[Type Code] = "0" ) )
+		formatString: #,0
+		displayFolder: Detections
+
+	measure 'High confidence detections' = CALCULATE ( [Detections], KEEPFILTERS ( 'Confidence Band'[Confidence Band] = "High" ) )
+		formatString: #,0
+		displayFolder: Detections
+
+	measure 'High confidence share' = DIVIDE ( [High confidence detections], [Detections] )
+		formatString: 0.0%
+		displayFolder: Detections
+
+	measure 'Day share' = DIVIDE ( CALCULATE ( [Detections], KEEPFILTERS ( 'Day Night'[Day Night] = "Day" ) ), [Detections] )
+		formatString: 0.0%
+		displayFolder: Detections
+
+	measure 'Satellites in scope' =
+			VAR Picked = ISFILTERED ( Source ) || ISFILTERED ( Satellite )
+			VAR SourceCount = COUNTROWS ( INTERSECT ( VALUES ( Source[Source] ), VALUES ( Satellite[Source] ) ) )
+			RETURN
+				SWITCH (
+					TRUE (),
+					NOT Picked, CALCULATE ( DISTINCTCOUNT ( 'Fact Detection'[Satellite] ), Source[Source] = "VIIRS NOAA-20" ),
+					SourceCount = 1, DISTINCTCOUNT ( 'Fact Detection'[Satellite] )
+				)
+		formatString: 0
+		displayFolder: Detections
+
+	measure 'Total FRP' =
+			VAR Picked = ISFILTERED ( Source ) || ISFILTERED ( Satellite )
+			VAR SourceCount = COUNTROWS ( INTERSECT ( VALUES ( Source[Source] ), VALUES ( Satellite[Source] ) ) )
+			RETURN
+				SWITCH (
+					TRUE (),
+					NOT Picked, CALCULATE ( SUM ( 'Fact Detection'[FRP] ), Source[Source] = "VIIRS NOAA-20" ),
+					SourceCount = 1, SUM ( 'Fact Detection'[FRP] )
+				)
+		formatString: #,0.0
+		displayFolder: FRP
+
+	measure 'Average FRP' = DIVIDE ( [Total FRP], [Detections] )
+		formatString: 0.00
+		displayFolder: FRP
+
+	measure 'Vegetation FRP' = CALCULATE ( [Total FRP], KEEPFILTERS ( 'Hotspot Type'[Type Code] = "0" ) )
+		formatString: #,0.0
+		displayFolder: FRP
+
+	measure 'Last Acq Date' = CALCULATE ( MAX ( 'Fact Detection'[Acq Date] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Time
+
+	measure 'Detections YTD' = IF ( MIN ( 'Date'[Date] ) <= [Last Acq Date], TOTALYTD ( [Detections], 'Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Detections prior year' =
+			VAR LastDay = [Last Acq Date]
+			RETURN
+				CALCULATE ( [Detections], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Detections YoY %' = IF ( NOT ISBLANK ( [Detections] ), DIVIDE ( [Detections] - [Detections prior year], [Detections prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'FRP prior year' =
+			VAR LastDay = [Last Acq Date]
+			RETURN
+				CALCULATE ( [Total FRP], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: #,0.0
+		displayFolder: Time
+
+	measure 'FRP YoY %' = IF ( NOT ISBLANK ( [Total FRP] ), DIVIDE ( [Total FRP] - [FRP prior year], [FRP prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Peak day' =
+			IF (
+				NOT ISBLANK ( [Detections] ),
+				MAXX ( TOPN ( 1, VALUES ( 'Date'[Date] ), [Detections] ), 'Date'[Date] )
+			)
+		formatString: yyyy-mm-dd
+		displayFolder: Time
+
+	measure 'Peak day detections' =
+			VAR PeakDate = [Peak day]
+			RETURN
+				IF ( NOT ISBLANK ( PeakDate ), CALCULATE ( [Detections], 'Date'[Date] = PeakDate ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Static land detections' = CALCULATE ( [Detections], KEEPFILTERS ( 'Hotspot Type'[Type Code] = "2" ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'Low confidence detections' = CALCULATE ( [Detections], KEEPFILTERS ( 'Confidence Band'[Confidence Band] = "Low" ) )
+		formatString: #,0
+		displayFolder: Audit
+
+	measure 'All product rows' = COUNTROWS ( 'Fact Detection' )
+		formatString: #,0
+		isHidden
+		displayFolder: Audit
+
+	measure Citation = "We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System (FIRMS) (https://www.earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS). Data: NASA LANCE FIRMS country yearly active-fire CSVs (MODIS C6.1, VIIRS S-NPP, VIIRS NOAA-20)."
+		formatString: @
+		displayFolder: About
+
+	measure Disclaimer = "The LANCE system is operated by the NASA/GSFC Earth Science Data and Information System (ESDIS). The information presented through LANCE, Rapid Response, GIBS, Worldview, and FIRMS are provided ""as is"" and users bear all responsibility and liability for their use of data. Full disclaimer: https://www.earthdata.nasa.gov/data/tools/firms"
+		formatString: @
+		displayFolder: About
+
+	column 'Detection Key'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Detection Key
+
+	column 'Acq Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Acq Date
+
+	column 'Acq Time'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Acq Time
+
+	column Source
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Source
+
+	column Satellite
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Satellite
+
+	column Country
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Country
+
+	column Latitude
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.0000
+		summarizeBy: none
+		dataCategory: Latitude
+		sourceColumn: Latitude
+
+	column Longitude
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.0000
+		summarizeBy: none
+		dataCategory: Longitude
+		sourceColumn: Longitude
+
+	column FRP
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: FRP
+
+	column Confidence
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Confidence
+
+	column 'Confidence Band'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Confidence Band
+
+	column 'Day Night'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Day Night
+
+	column 'Type Code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Type Code
+
+	column Brightness
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: Brightness
+
+	partition 'Fact Detection' = m
+		mode: import
+		source = Table.SelectColumns(FirmsDetections, {"Detection Key", "Acq Date", "Acq Time", "Source", "Satellite", "Country", "Latitude", "Longitude", "FRP", "Confidence", "Confidence Band", "Day Night", "Type Code", "Brightness"})

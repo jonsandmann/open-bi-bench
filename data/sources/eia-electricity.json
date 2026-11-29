@@ -1,0 +1,13 @@
+{
+    "hf_repo": "jonsandmann/eia-electricity",
+    "revision": "4613f67cde873917afd0cc99e21c3a75355c9b7f",
+    "license": "Public domain: a work of the US government (US Energy Information Administration, Form EIA-861M). EIA asks that you name it as the source, e.g. \"Source: U.S. Energy Information Administration, Form EIA-861M, Sales and Revenue (retrieved 25 Nov 2026)\".",
+    "license_url": "https://www.eia.gov/about/copyrights_reuse.php",
+    "files": [
+        {
+            "path": "data/sales_revenue.xlsx",
+            "sha256": "ac60d38ab6d0ab28093b123e11a696f3f62ecb8d68d3adcba000f797ef6a3ed6",
+            "size": 2290692
+        }
+    ]
+}

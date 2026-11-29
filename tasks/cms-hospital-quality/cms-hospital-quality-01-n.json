@@ -1,0 +1,52 @@
+{
+ "id": "cms-hospital-quality-01-n",
+ "model": "cms-hospital-quality",
+ "split": "dev",
+ "question": "How many five-star hospitals does Texas have?",
+ "format": "One number: five_star_hospitals.",
+ "columns": [
+  "five_star_hospitals"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Texas hospitals with a CMS overall star rating of 5",
+   "sql": "SELECT count(*) AS five_star_hospitals FROM fact_overall_rating r JOIN hospital h USING (facility_id) WHERE h.state_code = 'TX' AND r.overall_rating = 5",
+   "rows": [
+    [
+     29
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Four and five stars (wrong: five-star only)",
+   "sql": "SELECT count(*) FROM fact_overall_rating r JOIN hospital h USING (facility_id) WHERE h.state_code = 'TX' AND r.overall_rating >= 4",
+   "rows": [
+    [
+     104
+    ]
+   ]
+  },
+  {
+   "reading": "Five-star hospitals nationwide (wrong: Texas only)",
+   "sql": "SELECT count(*) FROM fact_overall_rating WHERE overall_rating = 5",
+   "rows": [
+    [
+     384
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Count of hospitals in the general-information file with state TX and overall rating 5. Data: CMS catalog release 2026-11-12 (Hospital General Information and Complications and Deaths - Hospital).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

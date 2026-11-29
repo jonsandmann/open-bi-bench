@@ -1,0 +1,13 @@
+{
+ "hf_repo": "jonsandmann/price-paid",
+ "revision": "952585c075aa130811395a29d66a99788575c7cf",
+ "license": "Open Government Licence v3.0. Contains HM Land Registry data \u00a9 Crown copyright and database right 2026. This data is licensed under the Open Government Licence v3.0.",
+ "license_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+ "files": [
+  {
+   "path": "data/price_paid_monthly.parquet",
+   "sha256": "038a2a3a99d70bd2845df416bf48b821e73bd1c1cab52bf5820a270e66654a8a",
+   "size": 852678
+  }
+ ]
+}

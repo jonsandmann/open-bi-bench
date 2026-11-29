@@ -1,0 +1,9 @@
+{
+    "hf_repo": "jonsandmann/nasa-firms",
+    "revision": "fd6201d7e19cedbc44ac1773c348a838cb6cd0eb",
+    "license": "Public domain: NASA Earth science data with no restriction on reuse. NASA asks for the citation: \"We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System (FIRMS) (https://www.earthdata.nasa.gov/firms), part of NASA's Earth Science Data and Information System (ESDIS).\"",
+    "license_url": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
+    "files": [
+        {"path": "data/detections.parquet", "sha256": "b414fb392ada5f99b3b4191a34242bab681b9674a6f11846c566146ad8c50a07", "size": 732198}
+    ]
+}

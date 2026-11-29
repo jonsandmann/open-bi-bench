@@ -1,0 +1,27 @@
+table 'Fatality Profile'
+
+	column 'Profile Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Profile Key
+
+	column 'Fatality Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fatality Type
+
+	column 'Fatality Location'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fatality Location
+
+	column Sex
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sex
+
+	partition 'Fatality Profile' = m
+		mode: import
+		source = Table.Distinct(Table.SelectColumns(StormFatalities, {"Profile Key", "Fatality Type", "Fatality Location", "Sex"}), {"Profile Key"})

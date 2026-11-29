@@ -1,0 +1,54 @@
+{
+ "city-finances-01-n": {
+  "gold_dax": "EVALUATE CALCULATETABLE ( ROW ( \"net_position\", [Net Position] ), 'Year Position'[Year Position] = \"Latest\" )",
+  "readings": {
+   "Total net position summed over every city on its latest report, Charlotte, NC included": "EVALUATE CALCULATETABLE ( ROW ( \"net_position\", [Net Position] ), 'Year Position'[Year Position] = \"Latest\" )"
+  }
+ },
+ "city-finances-01": {
+  "gold_dax": "EVALUATE CALCULATETABLE ( ROW ( \"net_position\", [Net Position] ), 'Year Position'[Year Position] = \"Latest\", City[City] <> \"Charlotte, NC\" )",
+  "readings": {
+   "Sum of total net position over each city's latest fiscal year, Charlotte, NC left out": "EVALUATE CALCULATETABLE ( ROW ( \"net_position\", [Net Position] ), 'Year Position'[Year Position] = \"Latest\", City[City] <> \"Charlotte, NC\" )"
+  }
+ },
+ "city-finances-04-n": {
+  "gold_dax": "EVALUATE FILTER ( SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ), \"total_expenses\", [Total Expenses], \"prior_year_expenses\", [Total Expenses Prior Year], \"growth\", [Expense Growth %] ), [growth] > 0.10 )",
+  "readings": {
+   "Total expenses FY2025 vs FY2024 (fiscal year = the year it ends in), growth strictly above 10%, Charlotte, NC included": "EVALUATE FILTER ( SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ), \"total_expenses\", [Total Expenses], \"prior_year_expenses\", [Total Expenses Prior Year], \"growth\", [Expense Growth %] ), [growth] > 0.10 )"
+  }
+ },
+ "city-finances-04": {
+  "gold_dax": "EVALUATE FILTER ( SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ), FILTER ( ALL ( City[City] ), City[City] <> \"Charlotte, NC\" ), \"total_expenses\", [Total Expenses], \"prior_year_expenses\", [Total Expenses Prior Year], \"growth\", [Expense Growth %] ), [growth] > 0.10 )",
+  "readings": {
+   "Total expenses FY2025 vs FY2024, growth strictly above 10%, Charlotte, NC left out": "EVALUATE FILTER ( SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ), FILTER ( ALL ( City[City] ), City[City] <> \"Charlotte, NC\" ), \"total_expenses\", [Total Expenses], \"prior_year_expenses\", [Total Expenses Prior Year], \"growth\", [Expense Growth %] ), [growth] > 0.10 )"
+  }
+ },
+ "city-finances-07-n": {
+  "gold_dax": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )",
+  "readings": {
+   "All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )",
+   "The same, with every group city in the data listed, Redmond at 0 (its latest report is FY2024)": "EVALUATE\nSELECTCOLUMNS (\n    CALCULATETABLE ( VALUES ( City[City] ), City[City Group] = \"Washington near Bellevue\", City[In Data] = TRUE () ),\n    \"city\", City[City],\n    \"figures\",\n        IF (\n            ISBLANK ( CALCULATE ( [Figures Read], 'Fiscal Year End'[Year] = 2025, 'Year Position'[Year Position] = \"Latest\" ) ),\n            0,\n            CALCULATE ( [Figures Read] )\n        )\n)",
+   "The same, with every city in the group listed, Redmond, Everett, Kent and Bothell at 0": "EVALUATE\nSELECTCOLUMNS (\n    CALCULATETABLE ( VALUES ( City[City] ), City[City Group] = \"Washington near Bellevue\" ),\n    \"city\", City[City],\n    \"figures\",\n        IF (\n            ISBLANK ( CALCULATE ( [Figures Read], 'Fiscal Year End'[Year] = 2025, 'Year Position'[Year Position] = \"Latest\" ) ),\n            0,\n            CALCULATE ( [Figures Read] )\n        )\n)"
+  }
+ },
+ "city-finances-07": {
+  "gold_dax": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )",
+  "readings": {
+   "All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )"
+  }
+ },
+ "city-finances-15-n": {
+  "gold_dax": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )",
+  "readings": {
+   "All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )",
+   "The same, with every group city in the data listed, Redmond at 0 (its latest report is FY2024)": "EVALUATE\nSELECTCOLUMNS (\n    CALCULATETABLE ( VALUES ( City[City] ), City[City Group] = \"Washington near Bellevue\", City[In Data] = TRUE () ),\n    \"city\", City[City],\n    \"figures\",\n        IF (\n            ISBLANK ( CALCULATE ( [Figures Read], 'Fiscal Year End'[Year] = 2025, 'Year Position'[Year Position] = \"Latest\" ) ),\n            0,\n            CALCULATE ( [Figures Read] )\n        )\n)",
+   "The same, with every city in the group listed, Redmond, Everett, Kent and Bothell at 0": "EVALUATE\nSELECTCOLUMNS (\n    CALCULATETABLE ( VALUES ( City[City] ), City[City Group] = \"Washington near Bellevue\" ),\n    \"city\", City[City],\n    \"figures\",\n        IF (\n            ISBLANK ( CALCULATE ( [Figures Read], 'Fiscal Year End'[Year] = 2025, 'Year Position'[Year Position] = \"Latest\" ) ),\n            0,\n            CALCULATE ( [Figures Read] )\n        )\n)"
+  }
+ },
+ "city-finances-15": {
+  "gold_dax": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )",
+  "readings": {
+   "All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only": "EVALUATE\nVAR FY25Cities =\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { \"Washington near Bellevue\" }, City[City Group] ),\n        TREATAS ( { 2025 }, 'Fiscal Year End'[Year] ),\n        TREATAS ( { \"Latest\" }, 'Year Position'[Year Position] ),\n        \"latest_rows\", [Figures Read]\n    )\nRETURN\n    SELECTCOLUMNS (\n        FY25Cities,\n        \"city\", City[City],\n        \"figures\", VAR CityName = City[City] RETURN CALCULATE ( [Figures Read], REMOVEFILTERS ( City ), City[City] = CityName )\n    )"
+  }
+ }
+}

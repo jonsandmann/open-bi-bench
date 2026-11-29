@@ -1,0 +1,24 @@
+expression TlcBaseUrl = "https://d37ci6vzurychx.cloudfront.net/" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+expression RangeStart = #datetime(2025, 1, 1, 0, 0, 0) meta [IsParameterQuery = true, Type = "DateTime", IsParameterQueryRequired = true]
+
+expression RangeEnd = #datetime(2025, 3, 1, 0, 0, 0) meta [IsParameterQuery = true, Type = "DateTime", IsParameterQueryRequired = true]
+
+expression CalendarStart = #date(2023, 1, 1) meta [IsParameterQuery = true, Type = "Date", IsParameterQueryRequired = true]
+
+expression CalendarEnd = #date(2026, 12, 31) meta [IsParameterQuery = true, Type = "Date", IsParameterQueryRequired = true]
+
+expression TaxiZoneLookup =
+		let
+			Source = Csv.Document(
+				Web.Contents(TlcBaseUrl & "misc/", [RelativePath = "taxi_zone_lookup.csv"]),
+				[Delimiter = ",", Columns = 4, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+			),
+			Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+			Renamed = Table.RenameColumns(Promoted, {{"LocationID", "Location ID"}, {"service_zone", "Service Zone"}}),
+			Typed = Table.TransformColumnTypes(
+				Renamed,
+				{{"Location ID", Int64.Type}, {"Borough", type text}, {"Zone", type text}, {"Service Zone", type text}}
+			)
+		in
+			Typed

@@ -1,0 +1,53 @@
+{
+ "spending-01-n": {
+  "gold_dax": "EVALUATE CALCULATETABLE ( ROW ( \"reversals\", [Reversals] ), City[City] = \"kansas-city\", 'Fiscal Year'[Fiscal Year] = 2025 )",
+  "readings": {
+   "Sum of the negative payment lines in FY2025": "EVALUATE CALCULATETABLE ( ROW ( \"reversals\", [Reversals] ), City[City] = \"kansas-city\", 'Fiscal Year'[Fiscal Year] = 2025 )"
+  }
+ },
+ "spending-01": {
+  "gold_dax": "EVALUATE CALCULATETABLE ( ROW ( \"reversals\", [Reversals] ), City[City] = \"kansas-city\", 'Fiscal Year'[Fiscal Year] = 2025 )",
+  "readings": {
+   "Sum of the negative payment lines, Kansas City, fiscal year 2025": "EVALUATE CALCULATETABLE ( ROW ( \"reversals\", [Reversals] ), City[City] = \"kansas-city\", 'Fiscal Year'[Fiscal Year] = 2025 )"
+  }
+ },
+ "spending-04-n": {
+  "gold_dax": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2026 }, 'Fiscal Year'[Fiscal Year] ), \"spending_fy2026\", [Spending], \"spending_fy2025\", [Spending Prior FY], \"yoy\", [Spending YoY %] ),\n    NOT ISBLANK ( [spending_fy2026] ) && NOT ISBLANK ( [spending_fy2025] )\n)",
+  "readings": {
+   "Cities with both years loaded only": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2026 }, 'Fiscal Year'[Fiscal Year] ), \"spending_fy2026\", [Spending], \"spending_fy2025\", [Spending Prior FY], \"yoy\", [Spending YoY %] ),\n    NOT ISBLANK ( [spending_fy2026] ) && NOT ISBLANK ( [spending_fy2025] )\n)",
+   "Every city with either year, the missing year and the change left blank (Dallas, Chicago, Kansas City)": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS (\n        City[City],\n        TREATAS ( { 2026 }, 'Fiscal Year'[Fiscal Year] ),\n        \"spending_fy2026\", [Spending],\n        \"spending_fy2025\", [Spending Prior FY],\n        \"yoy\", IF ( NOT ISBLANK ( [Spending] ) && NOT ISBLANK ( [Spending Prior FY] ), [Spending YoY %] )\n    ),\n    NOT ISBLANK ( [spending_fy2026] ) || NOT ISBLANK ( [spending_fy2025] )\n)"
+  }
+ },
+ "spending-04": {
+  "gold_dax": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2026 }, 'Fiscal Year'[Fiscal Year] ), \"spending_fy2026\", [Spending], \"spending_fy2025\", [Spending Prior FY], \"yoy\", [Spending YoY %] ),\n    NOT ISBLANK ( [spending_fy2026] ) && NOT ISBLANK ( [spending_fy2025] )\n)",
+  "readings": {
+   "Cities with both years loaded": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS ( City[City], TREATAS ( { 2026 }, 'Fiscal Year'[Fiscal Year] ), \"spending_fy2026\", [Spending], \"spending_fy2025\", [Spending Prior FY], \"yoy\", [Spending YoY %] ),\n    NOT ISBLANK ( [spending_fy2026] ) && NOT ISBLANK ( [spending_fy2025] )\n)"
+  }
+ },
+ "spending-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)",
+  "readings": {
+   "Total spending over the fiscal years loaded for the city / number of those years / population, all eight cities": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)",
+   "Spending in each city's latest loaded fiscal year / population, all eight cities (a plain reading of 'a year' / 'yearly', a few percent from the average)": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\",\n        VAR y = CALCULATE ( MAX ( 'Fact Payment'[Fiscal Year] ) )\n        RETURN CALCULATE ( [Spending per Resident], 'Fact Payment'[Fiscal Year] = y )\n)"
+  }
+ },
+ "spending-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)",
+  "readings": {
+   "Total spending over the fiscal years loaded for the city / number of those years / population, all eight cities": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)"
+  }
+ },
+ "spending-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)",
+  "readings": {
+   "Total spending over the fiscal years loaded for the city / number of those years / population, all eight cities": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)",
+   "Spending in each city's latest loaded fiscal year / population, all eight cities (a plain reading of 'a year' / 'yearly', a few percent from the average)": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\",\n        VAR y = CALCULATE ( MAX ( 'Fact Payment'[Fiscal Year] ) )\n        RETURN CALCULATE ( [Spending per Resident], 'Fact Payment'[Fiscal Year] = y )\n)"
+  }
+ },
+ "spending-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)",
+  "readings": {
+   "Total spending over the fiscal years loaded for the city / number of those years / population, all eight cities": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    \"spending_per_resident_per_year\", DIVIDE ( [Spending per Resident], CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Fiscal Year] ) ) )\n)"
+  }
+ }
+}

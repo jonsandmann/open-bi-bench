@@ -1,0 +1,31 @@
+table Sector
+
+	column Sector
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Sector
+		sortByColumn: 'Sector Sort'
+
+	column 'Sector Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Sector Sort
+
+	partition Sector = m
+		mode: import
+		source =
+			let
+				Source = #table(
+					type table [Sector = text, Sector Sort = Int64.Type],
+					{
+						{"Residential", 1},
+						{"Commercial", 2},
+						{"Industrial", 3},
+						{"Transportation", 4}
+					}
+				)
+			in
+				Source

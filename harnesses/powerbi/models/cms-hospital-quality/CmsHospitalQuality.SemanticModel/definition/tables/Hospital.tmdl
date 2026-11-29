@@ -1,0 +1,95 @@
+table Hospital
+
+	measure Hospitals = COUNTROWS ( Hospital )
+		formatString: #,0
+		displayFolder: Hospital
+
+	measure 'Birthing friendly hospitals' = CALCULATE ( COUNTROWS ( Hospital ), KEEPFILTERS ( Hospital[Birthing Friendly] = "Y" ) )
+		formatString: #,0
+		displayFolder: Hospital
+
+	column 'Facility ID'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Facility ID
+
+	column 'Facility Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Facility Name
+
+	column 'Hospital Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hospital Type
+
+	column 'Hospital Ownership'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hospital Ownership
+
+	column 'Emergency Services'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Emergency Services
+
+	column 'Birthing Friendly'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Birthing Friendly
+
+	column Address
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Address
+
+	column City
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'ZIP Code'
+		dataType: string
+		dataCategory: PostalCode
+		summarizeBy: none
+		sourceColumn: ZIP Code
+
+	column County
+		dataType: string
+		dataCategory: County
+		summarizeBy: none
+		sourceColumn: County
+
+	column Telephone
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Telephone
+
+	column 'State Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: State Code
+
+	column 'State Name'
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State Name
+
+	partition Hospital = m
+		mode: import
+		source =
+			let
+				Source = GeneralInformation,
+				Keep = Table.SelectColumns(Source, {"Facility ID", "Facility Name", "Address", "City/Town", "State", "ZIP Code", "County/Parish", "Telephone Number", "Hospital Type", "Hospital Ownership", "Emergency Services", "Meets criteria for birthing friendly designation"}),
+				Renamed = Table.RenameColumns(Keep, {{"City/Town", "City"}, {"State", "State Code"}, {"County/Parish", "County"}, {"Telephone Number", "Telephone"}, {"Meets criteria for birthing friendly designation", "Birthing Friendly"}}),
+				// USPS names for the 56 codes in the file; an unknown code keeps the code as its name rather than failing.
+				Names = [AK = "Alaska", AL = "Alabama", AR = "Arkansas", AS = "American Samoa", AZ = "Arizona", CA = "California", CO = "Colorado", CT = "Connecticut", DC = "District of Columbia", DE = "Delaware", FL = "Florida", GA = "Georgia", GU = "Guam", HI = "Hawaii", IA = "Iowa", ID = "Idaho", IL = "Illinois", IN = "Indiana", KS = "Kansas", KY = "Kentucky", LA = "Louisiana", MA = "Massachusetts", MD = "Maryland", ME = "Maine", MI = "Michigan", MN = "Minnesota", MO = "Missouri", MP = "Northern Mariana Islands", MS = "Mississippi", MT = "Montana", NC = "North Carolina", ND = "North Dakota", NE = "Nebraska", NH = "New Hampshire", NJ = "New Jersey", NM = "New Mexico", NV = "Nevada", NY = "New York", OH = "Ohio", OK = "Oklahoma", OR = "Oregon", PA = "Pennsylvania", PR = "Puerto Rico", RI = "Rhode Island", SC = "South Carolina", SD = "South Dakota", TN = "Tennessee", TX = "Texas", UT = "Utah", VA = "Virginia", VI = "U.S. Virgin Islands", VT = "Vermont", WA = "Washington", WI = "Wisconsin", WV = "West Virginia", WY = "Wyoming"],
+				WithState = Table.AddColumn(Renamed, "State Name", each Record.FieldOrDefault(Names, [State Code], [State Code]), type text),
+				Typed = Table.TransformColumnTypes(WithState, {{"Facility ID", type text}, {"Facility Name", type text}, {"Address", type text}, {"City", type text}, {"State Code", type text}, {"ZIP Code", type text}, {"County", type text}, {"Telephone", type text}, {"Hospital Type", type text}, {"Hospital Ownership", type text}, {"Emergency Services", type text}, {"Birthing Friendly", type text}})
+			in
+				Typed

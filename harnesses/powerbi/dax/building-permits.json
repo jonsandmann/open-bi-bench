@@ -1,0 +1,45 @@
+{
+ "building-permits-01-n": {
+  "gold_dax": "EVALUATE ROW ( \"housing_units\", CALCULATE ( [Housing Units], 'Issue Date'[Year] = 2025 ) )",
+  "readings": {
+   "Units on permits issued in 2025, each unit once (the model's Housing Units); the three places that publish no usable unit count add nothing": "EVALUATE ROW ( \"housing_units\", CALCULATE ( [Housing Units], 'Issue Date'[Year] = 2025 ) )"
+  }
+ },
+ "building-permits-01": {
+  "gold_dax": "EVALUATE ROW ( \"housing_units\", CALCULATE ( [Housing Units], 'Issue Date'[Year] = 2025 ) )",
+  "readings": {}
+ },
+ "building-permits-04-n": {
+  "gold_dax": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS (\n        Jurisdiction[Jurisdiction],\n        TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n        \"same_day_share\",\n            DIVIDE (\n                CALCULATE ( [Permits], KEEPFILTERS ( 'Fact Permit'[Days Apply To Issue] == 0 ) ),\n                CALCULATE ( [Permits], KEEPFILTERS ( NOT ISBLANK ( 'Fact Permit'[Days Apply To Issue] ) ) )\n            )\n    ),\n    [same_day_share] > 0.10\n)",
+  "readings": {
+   "Share of 2025-issued permits with an apply-to-issue span of exactly 0 days, over the permits that have both dates (a permit with no filing date counts in neither part), above 10%": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS (\n        Jurisdiction[Jurisdiction],\n        TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n        \"same_day_share\",\n            DIVIDE (\n                CALCULATE ( [Permits], KEEPFILTERS ( 'Fact Permit'[Days Apply To Issue] == 0 ) ),\n                CALCULATE ( [Permits], KEEPFILTERS ( NOT ISBLANK ( 'Fact Permit'[Days Apply To Issue] ) ) )\n            )\n    ),\n    [same_day_share] > 0.10\n)",
+   "The same count over every permit issued in 2025, a permit with no filing date counted as not same-day (Los Angeles falls to 7.7% and drops out)": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS (\n        Jurisdiction[Jurisdiction],\n        TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n        \"same_day_share\",\n            DIVIDE ( CALCULATE ( [Permits], KEEPFILTERS ( 'Fact Permit'[Days Apply To Issue] == 0 ) ), [Permits] )\n    ),\n    [same_day_share] > 0.10\n)"
+  }
+ },
+ "building-permits-04": {
+  "gold_dax": "EVALUATE\nFILTER (\n    SUMMARIZECOLUMNS (\n        Jurisdiction[Jurisdiction],\n        TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n        \"same_day_share\",\n            DIVIDE (\n                CALCULATE ( [Permits], KEEPFILTERS ( 'Fact Permit'[Days Apply To Issue] == 0 ) ),\n                CALCULATE ( [Permits], KEEPFILTERS ( NOT ISBLANK ( 'Fact Permit'[Days Apply To Issue] ) ) )\n            )\n    ),\n    [same_day_share] > 0.10\n)",
+  "readings": {}
+ },
+ "building-permits-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n    \"housing_units\", [Housing Units]\n)",
+  "readings": {
+   "Units on permits issued in 2025, each unit once (the model's Housing Units), cities that publish no usable count left out": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n    \"housing_units\", [Housing Units]\n)",
+   "The same, listing Boston, New Orleans and Montgomery County with a blank (no usable count)": "EVALUATE\nCALCULATETABLE (\n    ADDCOLUMNS ( VALUES ( Jurisdiction[Jurisdiction] ), \"housing_units\", [Housing Units] ),\n    'Issue Date'[Year] = 2025\n)"
+  }
+ },
+ "building-permits-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n    \"housing_units\", [Housing Units]\n)",
+  "readings": {}
+ },
+ "building-permits-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n    \"housing_units\", [Housing Units]\n)",
+  "readings": {
+   "Units on permits issued in 2025, each unit once (the model's Housing Units), cities that publish no usable count left out": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n    \"housing_units\", [Housing Units]\n)",
+   "The same, listing Boston, New Orleans and Montgomery County with a blank (no usable count)": "EVALUATE\nCALCULATETABLE (\n    ADDCOLUMNS ( VALUES ( Jurisdiction[Jurisdiction] ), \"housing_units\", [Housing Units] ),\n    'Issue Date'[Year] = 2025\n)"
+  }
+ },
+ "building-permits-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Issue Date'[Year] ),\n    \"housing_units\", [Housing Units]\n)",
+  "readings": {}
+ }
+}

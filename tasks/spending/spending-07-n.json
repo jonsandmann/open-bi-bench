@@ -1,0 +1,219 @@
+{
+ "id": "spending-07-n",
+ "model": "spending",
+ "split": "dev",
+ "question": "How much does each city spend per resident in a year?",
+ "format": "Columns, in order: city, spending_per_resident_per_year. City as its key (e.g. los-angeles); dollars per resident per year.",
+ "columns": [
+  "city",
+  "spending_per_resident_per_year"
+ ],
+ "column_types": [
+  "text",
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Total spending over the fiscal years loaded for the city / number of those years / population, all eight cities",
+   "sql": "WITH s AS (SELECT city, sum(amount) AS total, count(DISTINCT fiscal_year) AS years FROM fact_payment GROUP BY city)\nSELECT s.city, s.total / s.years / c.population AS spending_per_resident_per_year FROM s JOIN city c USING (city)",
+   "rows": [
+    [
+     "chicago",
+     3876.4544633701885
+    ],
+    [
+     "kansas-city",
+     3907.530063455367
+    ],
+    [
+     "boston",
+     2118.008956467961
+    ],
+    [
+     "austin",
+     3899.3063676694965
+    ],
+    [
+     "los-angeles",
+     3537.0549544074515
+    ],
+    [
+     "cincinnati",
+     2437.037676293603
+    ],
+    [
+     "dallas",
+     1602.537129223045
+    ],
+    [
+     "san-francisco",
+     20306.667194541318
+    ]
+   ]
+  },
+  {
+   "reading": "Spending in each city's latest loaded fiscal year / population, all eight cities (a plain reading of 'a year' / 'yearly', a few percent from the average)",
+   "sql": "WITH y AS (SELECT city, max(fiscal_year) AS fy FROM fact_payment GROUP BY city),\ns AS (SELECT f.city, sum(f.amount) AS total FROM fact_payment f JOIN y ON f.city = y.city AND f.fiscal_year = y.fy GROUP BY f.city)\nSELECT s.city, s.total / c.population AS spending_per_resident_per_year FROM s JOIN city c USING (city)",
+   "rows": [
+    [
+     "chicago",
+     3925.7911177676324
+    ],
+    [
+     "kansas-city",
+     4051.710619825902
+    ],
+    [
+     "boston",
+     2034.4844829967126
+    ],
+    [
+     "los-angeles",
+     3664.751823395134
+    ],
+    [
+     "austin",
+     4050.964332741539
+    ],
+    [
+     "cincinnati",
+     2595.5087657304352
+    ],
+    [
+     "san-francisco",
+     20362.230983135272
+    ],
+    [
+     "dallas",
+     1602.537129223045
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Total over all loaded years per resident, not divided by the number of years (wrong: a two-year figure for every city but Dallas)",
+   "sql": "WITH s AS (SELECT city, sum(amount) AS total, count(DISTINCT fiscal_year) AS years FROM fact_payment GROUP BY city)\nSELECT s.city, s.total / c.population AS spending_per_resident_per_year FROM s JOIN city c USING (city)",
+   "rows": [
+    [
+     "san-francisco",
+     40613.334389082636
+    ],
+    [
+     "dallas",
+     1602.537129223045
+    ],
+    [
+     "cincinnati",
+     4874.075352587206
+    ],
+    [
+     "chicago",
+     7752.908926740377
+    ],
+    [
+     "kansas-city",
+     7815.060126910734
+    ],
+    [
+     "boston",
+     4236.017912935922
+    ],
+    [
+     "los-angeles",
+     7074.109908814903
+    ],
+    [
+     "austin",
+     7798.612735338993
+    ]
+   ]
+  },
+  {
+   "reading": "Every city divided by two years (wrong: Dallas has one fiscal year loaded, so it is halved)",
+   "sql": "WITH s AS (SELECT city, sum(amount) AS total, count(DISTINCT fiscal_year) AS years FROM fact_payment GROUP BY city)\nSELECT s.city, s.total / 2 / c.population AS spending_per_resident_per_year FROM s JOIN city c USING (city)",
+   "rows": [
+    [
+     "chicago",
+     3876.4544633701885
+    ],
+    [
+     "kansas-city",
+     3907.530063455367
+    ],
+    [
+     "austin",
+     3899.3063676694965
+    ],
+    [
+     "los-angeles",
+     3537.0549544074515
+    ],
+    [
+     "boston",
+     2118.008956467961
+    ],
+    [
+     "cincinnati",
+     2437.037676293603
+    ],
+    [
+     "san-francisco",
+     20306.667194541318
+    ],
+    [
+     "dallas",
+     801.2685646115225
+    ]
+   ]
+  },
+  {
+   "reading": "Every city divided by the three fiscal years in the fiscal-year table (wrong: no city has three loaded)",
+   "sql": "WITH s AS (SELECT city, sum(amount) AS total, count(DISTINCT fiscal_year) AS years FROM fact_payment GROUP BY city)\nSELECT s.city, s.total / (SELECT count(*) FROM fiscal_year) / c.population AS spending_per_resident_per_year FROM s JOIN city c USING (city)",
+   "rows": [
+    [
+     "chicago",
+     2584.3029755801253
+    ],
+    [
+     "kansas-city",
+     2605.020042303578
+    ],
+    [
+     "austin",
+     2599.5375784463313
+    ],
+    [
+     "los-angeles",
+     2358.036636271634
+    ],
+    [
+     "boston",
+     1412.0059709786406
+    ],
+    [
+     "cincinnati",
+     1624.6917841957354
+    ],
+    [
+     "san-francisco",
+     13537.778129694212
+    ],
+    [
+     "dallas",
+     534.1790430743482
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "semantics",
+  "per-capita",
+  "fiscal-years"
+ ],
+ "tier": 4,
+ "notes": "Data rules: spending is the sum of every payment line, reversals (negative lines) included; amounts as published, to the cent; fiscal years are named by the year they end in (Chicago and Kansas City are calendar years). Per city: sum of amount over all its lines / count of distinct fiscal years on its lines (Dallas 1, the rest 2) / city.population (Census Vintage 2024). Unrounded. Atlanta is not in the public data (it states no licence), so the original audited answer's Atlanta row is gone; every other city's figure is unchanged (the other eight cities' lines are identical to the original input).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

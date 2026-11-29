@@ -1,0 +1,56 @@
+table City
+
+	column City
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'City Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: City Name
+
+	column State
+		dataType: string
+		summarizeBy: none
+		sourceColumn: State
+
+	column 'Fiscal Year End'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fiscal Year End
+
+	column 'Fiscal Years Loaded'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fiscal Years Loaded
+
+	column Population
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Population
+
+	column 'Source Note'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source Note
+
+	partition City = m
+		mode: import
+		source =
+				#table(
+					type table [City = text, City Name = text, State = text, Fiscal Year End = text, Fiscal Years Loaded = text, Population = Int64.Type, Source Note = text],
+					{
+						{"chicago", "Chicago, IL", "IL", "12-31", "2024, 2025", 2721308, "Department blank on ~58% of dollars (19-23% unmapped); 2024 has 4,172 undated year-only aggregate rows"},
+						{"los-angeles", "Los Angeles, CA", "CA", "06-30", "2025, 2026", 3878704, "Invoice distribution lines; LAX pays from its own system and is almost absent"},
+						{"san-francisco", "San Francisco, CA", "CA", "06-30", "2025, 2026", 827526, "Voucher totals with no date; PUC (water, sewer and power) is one department"},
+						{"austin", "Austin, TX", "TX", "09-30", "2025, 2026", 993588, "Accounting lines without a line number repeat (11,578 identical rows, real)"},
+						{"dallas", "Dallas, TX", "TX", "09-30", "2026", 1326087, "One fiscal year only"},
+						{"kansas-city", "Kansas City, MO", "MO", "12-31", "2024, 2025", 516032, "Calendar years; voided and reissued payments (about -$180M a year of negatives)"},
+						{"cincinnati", "Cincinnati, OH", "OH", "06-30", "2025, 2026", 314915, ""},
+						{"atlanta", "Atlanta, GA", "GA", "06-30", "2025, 2026", 520070, "27% of lines repeat (no line number, real); FY2026 has -$276M of reversal pairs"},
+						{"boston", "Boston, MA", "MA", "06-30", "2025, 2026", 673458, "Published CSV files (Boston's datastore API holds FY2025 twice; not used)"}
+					}
+				)

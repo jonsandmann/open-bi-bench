@@ -1,0 +1,40 @@
+table 'Rate Code'
+
+	column 'Rate Code ID'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Rate Code ID
+
+	column 'Rate Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Rate Code
+		sortByColumn: 'Rate Code ID'
+
+	column 'Fare Basis'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Fare Basis
+
+	partition 'Rate Code' = m
+		mode: import
+		source =
+			let
+				// Codes from the TLC Yellow Taxi data dictionary (March 2025).
+				Source = #table(
+					type table [Rate Code ID = Int64.Type, Rate Code = text, Fare Basis = text],
+					{
+						{1, "Standard", "Metered"},
+						{2, "JFK", "Flat or negotiated"},
+						{3, "Newark", "Flat or negotiated"},
+						{4, "Nassau or Westchester", "Metered"},
+						{5, "Negotiated", "Flat or negotiated"},
+						{6, "Group Ride", "Flat or negotiated"},
+						{99, "Unknown", "Unknown"}
+					}
+				)
+			in
+				Source

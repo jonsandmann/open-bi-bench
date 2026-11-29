@@ -1,0 +1,415 @@
+version: 0.3.0.dev0
+name: price_paid
+description: 'HM Land Registry Price Paid Data for England and Wales: one monthly update file (the records added, changed
+  or deleted in one month''s publication), one row per transaction id. No address field (postcode, PAON, SAON, street, locality)
+  is in the data. Contains HM Land Registry data © Crown copyright and database right 2026, licensed under the Open Government
+  Licence v3.0.'
+datasets:
+- name: build
+  source: build
+  description: Whether the property was newly built at the time of the sale (Land Registry's old/new flag). Most new-build
+    sales are registered months after they complete, so a recent month in one update file holds few of them.
+  primary_key:
+  - build
+  fields:
+  - name: build
+    expression:
+      sql: build
+    datatype: String
+    description: New build (flag Y) or Established (flag N). Primary key, related to 'Fact Sale'[Build].
+  - name: build_sort
+    expression:
+      sql: build_sort
+    datatype: Integer
+    description: 'Sort order for Build: 1 New build, 2 Established.'
+- name: category
+  source: category
+  description: Price Paid Data category. Standard (A) is a single residential property sold for value, the one to use for
+    house prices. Additional (B) covers transfers under a power of sale (repossessions), buy-to-lets identified by a mortgage,
+    transfers to non-private individuals and sales of property typed Other; the price measures leave it out.
+  primary_key:
+  - category
+  fields:
+  - name: category
+    expression:
+      sql: category
+    datatype: String
+    description: Standard or Additional. Primary key, related to 'Fact Sale'[Category].
+  - name: category_code
+    expression:
+      sql: category_code
+    datatype: String
+    description: 'Land Registry''s code: A Standard, B Additional.'
+  - name: category_sort
+    expression:
+      sql: category_sort
+    datatype: Integer
+    description: 'Sort order for Category: 1 Standard, 2 Additional.'
+- name: date
+  source: date
+  description: Calendar dimension, one row per day from CalendarStart (1 January 1995, the first year in Price Paid) to
+    CalendarEnd (31 December of the current year). Marked as the model's date table; sales land on their transfer date (the
+    day the sale completed).
+  primary_key:
+  - date
+  fields:
+  - name: date
+    expression:
+      sql: date
+    dimension:
+      is_time: true
+    datatype: Date
+    description: Calendar date. Primary key, related to 'Fact Sale'[Transfer Date].
+  - name: year
+    expression:
+      sql: year
+    dimension:
+      is_time: true
+    datatype: Integer
+    description: Calendar year, for example 2026.
+  - name: quarter
+    expression:
+      sql: quarter
+    dimension:
+      is_time: true
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4. Sorted by Quarter Number.
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    dimension:
+      is_time: true
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    dimension:
+      is_time: true
+    datatype: String
+    description: Year and quarter, for example 2026 Q3. Sorted by Year Quarter Number.
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for Year Quarter: year times 10 plus quarter, for example 20263.'
+  - name: month
+    expression:
+      sql: month
+    dimension:
+      is_time: true
+    datatype: String
+    description: Full month name, January to December. Sorted by Month Number.
+  - name: month_short
+    expression:
+      sql: month_short
+    dimension:
+      is_time: true
+    datatype: String
+    description: Abbreviated month name, Jan to Dec. Sorted by Month Number.
+  - name: month_number
+    expression:
+      sql: month_number
+    dimension:
+      is_time: true
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+  - name: year_month
+    expression:
+      sql: year_month
+    dimension:
+      is_time: true
+    datatype: String
+    description: Year and month as YYYY-MM, for example 2026-08. Sorted by Year Month Sort.
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for Year Month: year times 100 plus month, for example 202608.'
+  - name: month_start
+    expression:
+      sql: month_start
+    dimension:
+      is_time: true
+    datatype: Date
+    description: First day of the month the date falls in.
+- name: duration
+  source: duration
+  description: 'Tenure: Freehold or Leasehold, plus Unknown for the few historic records Land Registry could not classify.'
+  primary_key:
+  - duration_code
+  fields:
+  - name: duration_code
+    expression:
+      sql: duration_code
+    datatype: String
+    description: 'Land Registry''s code: F, L or U. Primary key, related to ''Fact Sale''[Duration Code].'
+  - name: duration
+    expression:
+      sql: duration
+    datatype: String
+    description: Freehold, Leasehold or Unknown. Leases of seven years or less are not in Price Paid.
+  - name: duration_sort
+    expression:
+      sql: duration_sort
+    datatype: Integer
+    description: Sort order for Duration, 1 to 3.
+- name: fact_sale
+  source: fact_sale
+  description: 'Fact table: HM Land Registry Price Paid, one row per transaction id in the monthly update file (95,542 rows
+    in the update published 27 Nov 2026, transfers dated 16 Jan 1995 to 30 Oct 2026). The file is the month''s additions,
+    changes and deletions, not every sale that completed in a month. No address-level field is loaded: no postcode, PAON,
+    SAON, street or locality. Every column is hidden; analysis goes through the measures and the dimensions. Contains HM
+    Land Registry data © Crown copyright and database right 2026. This data is licensed under the Open Government Licence
+    v3.0.'
+  primary_key:
+  - transaction_id
+  fields:
+  - name: transaction_id
+    expression:
+      sql: transaction_id
+    datatype: String
+    description: Land Registry's unique identifier for the transaction, a GUID in braces. One row per id in a monthly file;
+      a later file can repeat an id as a change or a delete.
+  - name: transfer_date
+    expression:
+      sql: transfer_date
+    dimension:
+      is_time: true
+    datatype: Date
+    description: Date of transfer on the deed (the sale completed). Foreign key to 'Date'[Date].
+  - name: price_gbp
+    expression:
+      sql: price_gbp
+    datatype: Integer
+    description: Price paid in whole pounds, as stated on the transfer deed. Read through the price measures; never summed
+      as a count.
+  - name: property_type_code
+    expression:
+      sql: property_type_code
+    datatype: String
+    description: Property type code D, S, T, F or O. Foreign key to 'Property Type'[Property Type Code].
+  - name: duration_code
+    expression:
+      sql: duration_code
+    datatype: String
+    description: Tenure code F, L or U. Foreign key to Duration[Duration Code].
+  - name: build
+    expression:
+      sql: build
+    datatype: String
+    description: New build or Established, from the old/new flag. Foreign key to Build[Build].
+  - name: category
+    expression:
+      sql: category
+    datatype: String
+    description: Standard or Additional, from the PPD category type. Foreign key to Category[Category].
+  - name: record_status
+    expression:
+      sql: record_status
+    datatype: String
+    description: Added, Changed or Deleted, from the record status. Foreign key to 'Record Status'[Record Status].
+  - name: is_standard_sale
+    expression:
+      sql: is_standard_sale
+    datatype: Boolean
+    description: True for a standard transfer (category A) that is not deleted. Every sales and price measure filters on
+      it.
+  - name: location_key
+    expression:
+      sql: location_key
+    datatype: String
+    description: District and town joined with "|". Foreign key to Location[Location Key].
+- name: location
+  source: location
+  description: 'Geography, one row per town within a local authority district, as Land Registry publishes them (upper case).
+    Town, district and county only: no address-level field is in the model. A district sits in exactly one county (checked:
+    321 districts, 114 counties and unitary authorities in the update published 27 Nov 2026). England and Wales only; Price
+    Paid does not cover Scotland or Northern Ireland, and the file carries no region.'
+  primary_key:
+  - location_key
+  fields:
+  - name: location_key
+    expression:
+      sql: location_key
+    datatype: String
+    description: District and town joined with "|", for example "BRISTOL|BRISTOL". Primary key, related to 'Fact Sale'[Location
+      Key]. A town name alone is not unique (one town spans several districts).
+  - name: town
+    expression:
+      sql: town
+    datatype: String
+    description: 'Post town as published, for example BRISTOL. Not unique on its own: read it with District or County.'
+  - name: district
+    expression:
+      sql: district
+    datatype: String
+    description: Local authority district as published, for example CITY OF BRISTOL.
+  - name: county
+    expression:
+      sql: county
+    datatype: String
+    description: County, metropolitan county or unitary authority as published, for example GREATER LONDON or SURREY.
+- name: property_type
+  source: property_type
+  description: Land Registry's five property types. Other (O) covers property that is not one of the four house and flat
+    types and appears only on additional (category B) transfers, so standard sales never show it.
+  primary_key:
+  - property_type_code
+  fields:
+  - name: property_type_code
+    expression:
+      sql: property_type_code
+    datatype: String
+    description: 'Land Registry''s code: D, S, T, F or O. Primary key, related to ''Fact Sale''[Property Type Code].'
+  - name: property_type
+    expression:
+      sql: property_type
+    datatype: String
+    description: Detached, Semi-detached, Terraced, Flat or maisonette, Other. Sorted in that order.
+  - name: property_type_sort
+    expression:
+      sql: property_type_sort
+    datatype: Integer
+    description: Sort order for Property Type, 1 to 5.
+- name: record_status
+  source: record_status
+  description: 'What the monthly update file does to each record: Added, Changed or Deleted. A delete withdraws an earlier
+    record and is not a sale; the sales and price measures leave deletes out.'
+  primary_key:
+  - record_status
+  fields:
+  - name: record_status
+    expression:
+      sql: record_status
+    datatype: String
+    description: Added (A), Changed (C), Deleted (D), or Other for an unrecognised code. Primary key, related to 'Fact Sale'[Record
+      Status].
+  - name: record_status_sort
+    expression:
+      sql: record_status_sort
+    datatype: Integer
+    description: Sort order for Record Status, 1 to 4.
+relationships:
+- name: fact_sale_to_date
+  from: fact_sale
+  to: date
+  from_columns:
+  - transfer_date
+  to_columns:
+  - date
+- name: fact_sale_to_location
+  from: fact_sale
+  to: location
+  from_columns:
+  - location_key
+  to_columns:
+  - location_key
+- name: fact_sale_to_property_type
+  from: fact_sale
+  to: property_type
+  from_columns:
+  - property_type_code
+  to_columns:
+  - property_type_code
+- name: fact_sale_to_duration
+  from: fact_sale
+  to: duration
+  from_columns:
+  - duration_code
+  to_columns:
+  - duration_code
+- name: fact_sale_to_build
+  from: fact_sale
+  to: build
+  from_columns:
+  - build
+  to_columns:
+  - build
+- name: fact_sale_to_category
+  from: fact_sale
+  to: category
+  from_columns:
+  - category
+  to_columns:
+  - category
+- name: fact_sale_to_record_status
+  from: fact_sale
+  to: record_status
+  from_columns:
+  - record_status
+  to_columns:
+  - record_status
+metrics:
+- name: sales
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.is_standard_sale)
+  datatype: Integer
+  description: 'Standard Price Paid transfers (category A) that the file does not delete: the sales count every price measure
+    is built on.'
+- name: all_records
+  expression:
+    sql: COUNT(*)
+  datatype: Integer
+  description: 'Every record in the filter context: standard and additional, added, changed and deleted.'
+- name: deleted_records
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.record_status = 'Deleted')
+  datatype: Integer
+  description: Records the file deletes. A delete withdraws an earlier record and is not a sale.
+- name: additional_transfers
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.category = 'Additional' AND fact_sale.record_status <> 'Deleted')
+  datatype: Integer
+  description: 'Additional Price Paid transfers (category B: repossessions, buy-to-lets, non-private buyers, property typed
+    Other) that are not deleted. Kept out of Sales and every price measure.'
+- name: median_price
+  expression:
+    sql: MEDIAN(fact_sale.price_gbp) FILTER (WHERE fact_sale.is_standard_sale)
+  datatype: Decimal
+  description: Median price paid over standard sales, the headline typical price. A few very high sales pull the mean up;
+    the median does not move with them.
+- name: mean_price
+  expression:
+    sql: AVG(fact_sale.price_gbp) FILTER (WHERE fact_sale.is_standard_sale)
+  datatype: Decimal
+  description: Mean (average) price paid over standard sales. Higher than the median because of a few very high sales; label
+    it as the mean.
+- name: total_consideration
+  expression:
+    sql: SUM(fact_sale.price_gbp) FILTER (WHERE fact_sale.is_standard_sale)
+  datatype: Integer
+  description: 'Sum of prices paid over standard sales: the money that changed hands, not a typical price.'
+- name: lowest_price
+  expression:
+    sql: MIN(fact_sale.price_gbp) FILTER (WHERE fact_sale.is_standard_sale)
+  datatype: Integer
+  description: Lowest price paid in a standard sale.
+- name: highest_price
+  expression:
+    sql: MAX(fact_sale.price_gbp) FILTER (WHERE fact_sale.is_standard_sale)
+  datatype: Integer
+  description: Highest price paid in a standard sale. The model holds no address, so the sale behind it cannot be pinned
+    to a home.
+- name: freehold_share
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.is_standard_sale AND fact_sale.duration_code = 'F') * 1.0 / NULLIF(COUNT(*) FILTER
+      (WHERE fact_sale.is_standard_sale), 0)
+  datatype: Decimal
+  description: Freehold standard sales as a share of standard sales in the filter context.
+- name: new_build_sales
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.is_standard_sale AND fact_sale.build = 'New build')
+  datatype: Integer
+  description: Standard sales of newly built property. Most new-build sales are registered months after completion, so a
+    recent month in one update file holds few of them; do not read it as the new-build market.
+- name: sales_under_250000
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.is_standard_sale AND fact_sale.price_gbp < 250000)
+  datatype: Integer
+  description: Standard sales at a price under £250,000.
+- name: sales_1_million_or_more
+  expression:
+    sql: COUNT(*) FILTER (WHERE fact_sale.is_standard_sale AND fact_sale.price_gbp >= 1000000)
+  datatype: Integer
+  description: Standard sales at a price of £1,000,000 or more.

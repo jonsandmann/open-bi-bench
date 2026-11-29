@@ -1,0 +1,13 @@
+{
+ "hf_repo": "jonsandmann/census-retail",
+ "revision": "56edf9499bb84d1f88aa52eb963faa824ad88387",
+ "license": "Public domain: a work of the US government (U.S. Census Bureau, Monthly Retail Trade Survey). Cite \"U.S. Census Bureau, Monthly Retail Trade\".",
+ "license_url": "https://huggingface.co/datasets/jonsandmann/census-retail/blob/56edf9499bb84d1f88aa52eb963faa824ad88387/README.md",
+ "files": [
+  {
+   "path": "data/mrts_cells.parquet",
+   "sha256": "efc954498a1ffdb5c36ae667b5bf8f39791d89b0b5a4328097d71dbeee2f1a33",
+   "size": 286041
+  }
+ ]
+}

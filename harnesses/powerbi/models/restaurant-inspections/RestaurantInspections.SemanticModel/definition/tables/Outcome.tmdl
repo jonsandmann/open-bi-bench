@@ -1,0 +1,57 @@
+table Outcome
+
+	column 'Outcome Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Outcome Key
+
+	column 'Published Result'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Published Result
+
+	column Tier
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Tier
+
+	column 'Tier Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Tier Name
+		sortByColumn: 'Tier Sort'
+
+	column 'Tier Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Tier Sort
+
+	column Closed
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Closed
+
+	partition Outcome = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(InspectionFiles{[Name = "inspections.parquet"]}[Content]),
+					Kept = Table.Distinct(Table.SelectColumns(Raw, {"source", "result_raw", "tier"})),
+					Keyed = Table.AddColumn(Kept, "Outcome Key", each [source] & "|" & (if [result_raw] = null then "" else [result_raw]) & "|" & (if [tier] = null then "" else Number.ToText([tier], "0")), type text),
+					Result = Table.AddColumn(Keyed, "Published Result", each if [result_raw] = null then "(none published)" else [result_raw], type text),
+					TierInt = Table.AddColumn(Result, "Tier", each if [tier] = null then null else Int64.From([tier]), Int64.Type),
+					TierName = Table.AddColumn(TierInt, "Tier Name", each if [Tier] = 1 then "1 Passed" else if [Tier] = 2 then "2 Passed with conditions or critical findings" else if [Tier] = 3 then "3 Failed, closed or C grade" else "Not rated", type text),
+					TierSort = Table.AddColumn(TierName, "Tier Sort", each if [Tier] = null then 4 else [Tier], Int64.Type),
+					Closed = Table.AddColumn(TierSort, "Closed", each
+						([source] = "nyc" and [result_raw] <> null and (Text.StartsWith([result_raw], "Establishment Closed") or Text.StartsWith([result_raw], "Establishment re-closed")))
+						or ([source] = "boston" and List.Contains({"HE_Closure", "HE_VolClos", "HE_TSOP"}, [result_raw]))
+						or (List.Contains({"toronto", "montgomery"}, [source]) and [result_raw] = "Closed")
+						or ([source] = "marin" and [Tier] = 3), type logical),
+					Final = Table.SelectColumns(Closed, {"Outcome Key", "Published Result", "Tier", "Tier Name", "Tier Sort", "Closed"})
+				in
+					Final

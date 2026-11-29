@@ -1,0 +1,95 @@
+{
+ "id": "nasa-firms-07",
+ "model": "nasa-firms",
+ "split": "dev",
+ "question": "For MODIS (Terra and Aqua together), for each quarter of 2025, what was the average number of detections per calendar day of the quarter, by UTC acquisition date?",
+ "format": "Answer columns, in order: year_quarter (as `2025 Q1`), detections_per_day.",
+ "columns": [
+  "year_quarter",
+  "detections_per_day"
+ ],
+ "column_types": [
+  "text",
+  "number"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "MODIS Terra + Aqua detections by UTC date, divided by the quarter's calendar days",
+   "sql": "WITH c AS (SELECT acq_date, count(*) AS n FROM fact_detection WHERE source = 'MODIS' GROUP BY 1)\nSELECT d.year_quarter, sum(coalesce(c.n, 0)) * 1.0 / count(*) AS detections_per_day\nFROM date d LEFT JOIN c ON c.acq_date = d.date\nWHERE d.year = 2025 GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     1.5666666666666667
+    ],
+    [
+     "2025 Q2",
+     0.8571428571428571
+    ],
+    [
+     "2025 Q3",
+     49.06521739130435
+    ],
+    [
+     "2025 Q4",
+     1.4565217391304348
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Averaged over the days that had a MODIS detection only (wrong: a day with no detection counts as zero)",
+   "sql": "WITH c AS (SELECT acq_date, count(*) AS n FROM fact_detection WHERE source = 'MODIS' GROUP BY 1)\nSELECT d.year_quarter, avg(c.n) AS detections_per_day\nFROM date d JOIN c ON c.acq_date = d.date\nWHERE d.year = 2025 GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     7.05
+    ],
+    [
+     "2025 Q2",
+     2.689655172413793
+    ],
+    [
+     "2025 Q3",
+     61.83561643835616
+    ],
+    [
+     "2025 Q4",
+     4.620689655172414
+    ]
+   ]
+  },
+  {
+   "reading": "VIIRS NOAA-20 instead of MODIS (wrong product)",
+   "sql": "WITH c AS (SELECT acq_date, count(*) AS n FROM fact_detection WHERE source = 'VIIRS NOAA-20' GROUP BY 1)\nSELECT d.year_quarter, sum(coalesce(c.n, 0)) * 1.0 / count(*) AS detections_per_day\nFROM date d LEFT JOIN c ON c.acq_date = d.date\nWHERE d.year = 2025 GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     3.611111111111111
+    ],
+    [
+     "2025 Q2",
+     4.923076923076923
+    ],
+    [
+     "2025 Q3",
+     138.32608695652175
+    ],
+    [
+     "2025 Q4",
+     3.9456521739130435
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "blank-vs-zero",
+  "average",
+  "source-rule"
+ ],
+ "tier": 4,
+ "notes": "Data: NASA FIRMS country yearly files for Portugal, 2024 and 2025, three products (VIIRS NOAA-20, VIIRS S-NPP, MODIS on Terra and Aqua), 59,568 detections. A detection is one satellite pixel on one overpass, not a fire: the three products see the same fires, so their detections are never added. Dates are the UTC acquisition date. MODIS is one product flown on two satellites, Terra and Aqua, counted together. The average is the quarter's detections divided by its calendar days (90, 91, 92, 92): a day with no detection counts as zero. Unrounded.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

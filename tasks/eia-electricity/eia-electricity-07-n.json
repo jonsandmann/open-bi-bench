@@ -1,0 +1,110 @@
+{
+ "id": "eia-electricity-07-n",
+ "model": "eia-electricity",
+ "split": "dev",
+ "question": "How much electricity did homes use in each region of the country in 2025, and what share of all US electricity sales was that?",
+ "format": "Answer columns, in order: census_region, residential_sales_mwh (megawatthours), share_of_us_total. Fractions as 0..1 (0.05 = 5%).",
+ "columns": [
+  "census_region",
+  "residential_sales_mwh",
+  "share_of_us_total"
+ ],
+ "column_types": [
+  "text",
+  "amount",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Residential 2025 MWh by Census region; share = that over all 2025 US retail kWh, every sector and every state",
+   "sql": "WITH y AS (\n  SELECT f.*, s.census_region FROM fact_retail_sales f JOIN date d ON d.date = f.date JOIN state s ON s.state_code = f.state_code\n  WHERE d.year = 2025)\nSELECT census_region,\n       SUM(sales_amount_kwh) / 1000 AS residential_sales_mwh,\n       SUM(sales_amount_kwh) / (SELECT SUM(sales_amount_kwh) FROM y) AS share_of_us_total\nFROM y WHERE sector = 'Residential' GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "Midwest",
+     303024637.63,
+     0.07427239457124275
+    ],
+    [
+     "Northeast",
+     188404188.11,
+     0.0461785229993959
+    ],
+    [
+     "South",
+     767675088.72,
+     0.18815983920602777
+    ],
+    [
+     "West",
+     260047054.24,
+     0.06373843912713748
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Share of US residential sales only (wrong: the denominator is every sector; the four shares would add to 1)",
+   "sql": "WITH y AS (\n  SELECT f.*, s.census_region FROM fact_retail_sales f JOIN date d ON d.date = f.date JOIN state s ON s.state_code = f.state_code\n  WHERE d.year = 2025 AND f.sector = 'Residential')\nSELECT census_region, SUM(sales_amount_kwh) / 1000, SUM(sales_amount_kwh) / (SELECT SUM(sales_amount_kwh) FROM y)\nFROM y GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "Midwest",
+     303024637.63,
+     0.1994697326818747
+    ],
+    [
+     "Northeast",
+     188404188.11,
+     0.1240193976713356
+    ],
+    [
+     "South",
+     767675088.72,
+     0.5053316652109509
+    ],
+    [
+     "West",
+     260047054.24,
+     0.1711792044358389
+    ]
+   ]
+  },
+  {
+   "reading": "Share of the region's own sales (wrong: the denominator is the whole US)",
+   "sql": "WITH y AS (\n  SELECT f.*, s.census_region FROM fact_retail_sales f JOIN date d ON d.date = f.date JOIN state s ON s.state_code = f.state_code\n  WHERE d.year = 2025)\nSELECT census_region, SUM(sales_amount_kwh) FILTER (WHERE sector = 'Residential') / 1000,\n       SUM(sales_amount_kwh) FILTER (WHERE sector = 'Residential') / SUM(sales_amount_kwh)\nFROM y GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "Midwest",
+     303024637.63,
+     0.33691619284860275
+    ],
+    [
+     "Northeast",
+     188404188.11,
+     0.3959997357269174
+    ],
+    [
+     "South",
+     767675088.72,
+     0.3877595352889326
+    ],
+    [
+     "West",
+     260047054.24,
+     0.3587037485158085
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "ratio",
+  "filter-context",
+  "group-by",
+  "semantics"
+ ],
+ "tier": 4,
+ "notes": "Data: EIA's Form EIA-861M file as published with the September 2026 release (41,004 rows: 51 areas x 201 months x 4 sectors, January 2010 to September 2026). Only sheet Monthly-States is used; EIA's Total column is not loaded; revenue is EIA's thousand dollars x 1,000 and sales EIA's MWh x 1,000. 2023 to 2025 are Final data (2026 is Preliminary and revised, so it is not asked about). Residential MWh = the region's 2025 residential kWh / 1000; share = that kWh / all 2025 kWh over the 51 areas and four sectors. The four shares add to about 0.37. 'All US electricity sales' is every sector; 'region' is the Census region.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

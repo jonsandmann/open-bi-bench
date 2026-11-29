@@ -1,0 +1,17 @@
+table 'Hotspot Type'
+
+	column 'Type Code'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Type Code
+
+	column 'Hotspot Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hotspot Type
+		sortByColumn: 'Type Code'
+
+	partition 'Hotspot Type' = m
+		mode: import
+		source = #table(type table [Type Code = text, Hotspot Type = text], {{"0", "Presumed vegetation fire"}, {"1", "Active volcano"}, {"2", "Other static land source"}, {"3", "Offshore"}})

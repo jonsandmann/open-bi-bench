@@ -1,0 +1,29 @@
+table Adjustment
+
+	column Adjustment
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Adjustment
+		sortByColumn: 'Adjustment Sort'
+
+	column 'Adjustment Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Adjustment Sort
+
+	partition Adjustment = m
+		mode: import
+		source =
+			let
+				Source = #table(
+					type table [Adjustment = text, Adjustment Sort = Int64.Type],
+					{
+						{"Not seasonally adjusted", 1},
+						{"Seasonally adjusted", 2}
+					}
+				)
+			in
+				Source

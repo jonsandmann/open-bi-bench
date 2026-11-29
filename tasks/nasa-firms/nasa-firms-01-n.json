@@ -1,0 +1,108 @@
+{
+ "id": "nasa-firms-01-n",
+ "model": "nasa-firms",
+ "split": "dev",
+ "question": "How many fire detections did NOAA-20 make in each quarter of 2025, and how much fire power was that in total?",
+ "format": "Answer columns, in order: year_quarter (as `2025 Q1`), detections, total_frp_mw (total fire radiative power, in megawatts).",
+ "columns": [
+  "year_quarter",
+  "detections",
+  "total_frp_mw"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "VIIRS NOAA-20 detections and their summed FRP by UTC quarter of 2025",
+   "sql": "SELECT d.year_quarter, count(*) AS detections, sum(f.frp) AS total_frp_mw\nFROM fact_detection f JOIN date d ON d.date = f.acq_date\nWHERE f.source = 'VIIRS NOAA-20' AND d.year = 2025 GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     325,
+     2122.49
+    ],
+    [
+     "2025 Q2",
+     448,
+     2584.48
+    ],
+    [
+     "2025 Q3",
+     12726,
+     330615.77
+    ],
+    [
+     "2025 Q4",
+     363,
+     3691.99
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "All three products added (wrong: the same fires seen two or three times)",
+   "sql": "SELECT d.year_quarter, count(*) AS detections, sum(f.frp) AS total_frp_mw\nFROM fact_detection f JOIN date d ON d.date = f.acq_date\nWHERE  d.year = 2025 GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     807,
+     8463.35
+    ],
+    [
+     "2025 Q2",
+     941,
+     9366.64
+    ],
+    [
+     "2025 Q3",
+     29759,
+     1367996.34
+    ],
+    [
+     "2025 Q4",
+     822,
+     8612.23
+    ]
+   ]
+  },
+  {
+   "reading": "Both VIIRS satellites added, NOAA-20 and Suomi NPP (wrong: the question asks for NOAA-20)",
+   "sql": "SELECT d.year_quarter, count(*) AS detections, sum(f.frp) AS total_frp_mw\nFROM fact_detection f JOIN date d ON d.date = f.acq_date\nWHERE f.source IN ('VIIRS NOAA-20', 'VIIRS S-NPP') AND d.year = 2025 GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     666,
+     4697.55
+    ],
+    [
+     "2025 Q2",
+     863,
+     6381.14
+    ],
+    [
+     "2025 Q3",
+     25245,
+     676951.84
+    ],
+    [
+     "2025 Q4",
+     688,
+     6088.83
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter",
+  "group-by"
+ ],
+ "tier": 2,
+ "notes": "Data: NASA FIRMS country yearly files for Portugal, 2024 and 2025, three products (VIIRS NOAA-20, VIIRS S-NPP, MODIS on Terra and Aqua), 59,568 detections. A detection is one satellite pixel on one overpass, not a fire: the three products see the same fires, so their detections are never added. Dates are the UTC acquisition date. Total fire power is the sum of each detection's fire radiative power (FRP) in megawatts: a sum over pixels and overpasses, not the power of distinct fires.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

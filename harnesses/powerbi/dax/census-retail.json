@@ -1,0 +1,52 @@
+{
+ "census-retail-01-n": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Sales millions\", [Sales millions] ),\n    'Date'[Year] = 2024,\n    Adjustment[Adjustment] = \"Not seasonally adjusted\"\n)",
+  "readings": {
+   "Calendar 2024, not seasonally adjusted, the thirteen additive lines (= the published retail and food services total)": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Sales millions\", [Sales millions] ),\n    'Date'[Year] = 2024,\n    Adjustment[Adjustment] = \"Not seasonally adjusted\"\n)"
+  }
+ },
+ "census-retail-01": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Sales millions\", [Sales millions] ),\n    'Date'[Year] = 2024,\n    Adjustment[Adjustment] = \"Not seasonally adjusted\"\n)",
+  "readings": {
+   "Calendar 2024, not seasonally adjusted, the thirteen additive lines (= the published retail and food services total)": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Sales millions\", [Sales millions] ),\n    'Date'[Year] = 2024,\n    Adjustment[Adjustment] = \"Not seasonally adjusted\"\n)"
+  }
+ },
+ "census-retail-04-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"722\" }, Kind[Kind Code] ),\n    TREATAS ( { \"Not seasonally adjusted\" }, Adjustment[Adjustment] ),\n    \"YoY\", [Line sales YoY %]\n)",
+  "readings": {
+   "Not seasonally adjusted, each 2025 month vs the same month of 2024 (NAICS 722)": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"722\" }, Kind[Kind Code] ),\n    TREATAS ( { \"Not seasonally adjusted\" }, Adjustment[Adjustment] ),\n    \"YoY\", [Line sales YoY %]\n)",
+   "Seasonally adjusted, same comparison": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"722\" }, Kind[Kind Code] ),\n    TREATAS ( { \"Seasonally adjusted\" }, Adjustment[Adjustment] ),\n    \"YoY\", [Line sales YoY %]\n)"
+  }
+ },
+ "census-retail-04": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"722\" }, Kind[Kind Code] ),\n    TREATAS ( { \"Not seasonally adjusted\" }, Adjustment[Adjustment] ),\n    \"YoY\", [Line sales YoY %]\n)",
+  "readings": {
+   "Not seasonally adjusted, each 2025 month vs the same month of 2024 (NAICS 722)": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"722\" }, Kind[Kind Code] ),\n    TREATAS ( { \"Not seasonally adjusted\" }, Adjustment[Adjustment] ),\n    \"YoY\", [Line sales YoY %]\n)"
+  }
+ },
+ "census-retail-07-n": {
+  "gold_dax": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )",
+  "readings": {
+   "Calendar 2024, not seasonally adjusted; share of retail trade (the 'Retail sales, total' line, restaurants and bars excluded)": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )",
+   "The same, share of the headline retail and food services total (restaurants and bars included, as news reports of 'retail sales' use)": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail and food services sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )"
+  }
+ },
+ "census-retail-07": {
+  "gold_dax": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )",
+  "readings": {
+   "Calendar 2024, not seasonally adjusted; share of retail trade (the 'Retail sales, total' line, restaurants and bars excluded)": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )"
+  }
+ },
+ "census-retail-15-n": {
+  "gold_dax": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )",
+  "readings": {
+   "Calendar 2024, not seasonally adjusted; share of retail trade (the 'Retail sales, total' line, restaurants and bars excluded)": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )"
+  }
+ },
+ "census-retail-15": {
+  "gold_dax": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )",
+  "readings": {
+   "Calendar 2024, not seasonally adjusted; share of retail trade (the 'Retail sales, total' line, restaurants and bars excluded)": "EVALUATE\nVAR RetailTotal =\n    CALCULATE (\n        [Line sales],\n        Kind[Kind Key] = \"Retail sales, total\",\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )\nRETURN\n    CALCULATETABLE (\n        ADDCOLUMNS (\n            VALUES ( Kind[Kind Code] ),\n            \"sales_millions\", [Line sales millions],\n            \"share_of_retail\", DIVIDE ( [Line sales], RetailTotal )\n        ),\n        Kind[Kind Code] IN { \"441\", \"445\", \"447\", \"452\", \"454\" },\n        'Date'[Year] = 2024,\n        Adjustment[Adjustment] = \"Not seasonally adjusted\"\n    )"
+  }
+ }
+}

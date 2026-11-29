@@ -1,0 +1,58 @@
+{
+ "id": "eia-electricity-01-n",
+ "model": "eia-electricity",
+ "split": "dev",
+ "question": "How much did US electricity retailers bring in from customers in 2024?",
+ "format": "Answer column: revenue (US dollars).",
+ "columns": [
+  "revenue"
+ ],
+ "column_types": [
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "tolerance": {
+  "revenue": {
+   "abs": 2000
+  }
+ },
+ "answers": [
+  {
+   "reading": "Retail revenue for calendar 2024, every sector (residential, commercial, industrial, transportation), 50 states plus DC",
+   "sql": "SELECT SUM(f.revenue_amount_usd) AS revenue FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024",
+   "rows": [
+    [
+     514395774560.0
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "EIA's raw unit, thousand dollars (wrong: the question asks for dollars)",
+   "sql": "SELECT SUM(f.revenue_amount_usd) / 1000 AS revenue FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024",
+   "rows": [
+    [
+     514395774.56
+    ]
+   ]
+  },
+  {
+   "reading": "Residential revenue only (wrong: every sector)",
+   "sql": "SELECT SUM(f.revenue_amount_usd) AS revenue FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024 AND f.sector = 'Residential'",
+   "rows": [
+    [
+     244367409550.0
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter",
+  "lookup"
+ ],
+ "tier": 1,
+ "notes": "Data: EIA's Form EIA-861M file as published with the September 2026 release (41,004 rows: 51 areas x 201 months x 4 sectors, January 2010 to September 2026). Only sheet Monthly-States is used; EIA's Total column is not loaded; revenue is EIA's thousand dollars x 1,000 and sales EIA's MWh x 1,000. 2023 to 2025 are Final data (2026 is Preliminary and revised, so it is not asked about). Revenue is the sum of the four sector revenue columns (514,395,774,560 dollars). EIA's own TOTAL column sums to 1,060 dollars less and its US annual row is 1,560 dollars less, so revenue carries an abs 2,000 dollar tolerance and both EIA totals pass.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

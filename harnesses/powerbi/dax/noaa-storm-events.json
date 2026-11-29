@@ -1,0 +1,51 @@
+{
+ "noaa-storm-events-01": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Events\", [Events] ),\n    'Date'[Year] = 2024,\n    'Event Type'[Event Type] = \"Hail\"\n)",
+  "readings": {
+   "Events of type Hail that began in 2024": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Events\", [Events] ),\n    'Date'[Year] = 2024,\n    'Event Type'[Event Type] = \"Hail\"\n)"
+  }
+ },
+ "noaa-storm-events-01-n": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Events\", [Events] ),\n    'Date'[Year] = 2024,\n    'Event Type'[Event Type] = \"Hail\"\n)",
+  "readings": {
+   "Events of type Hail that began in 2024": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Events\", [Events] ),\n    'Date'[Year] = 2024,\n    'Event Type'[Event Type] = \"Hail\"\n)",
+   "Hail over land and water: Hail plus Marine Hail events that began in 2024": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Events\", [Events] ),\n    'Date'[Year] = 2024,\n    'Event Type'[Event Type] IN { \"Hail\", \"Marine Hail\" }\n)"
+  }
+ },
+ "noaa-storm-events-04": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Property damage\", [Property damage],\n    \"Property damage prior year\", [Property damage prior year],\n    \"Property damage YoY %\", [Property damage YoY %]\n)",
+  "readings": {
+   "Property damage by the quarter the event began, vs the same quarter of 2024, change as a fraction": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Property damage\", [Property damage],\n    \"Property damage prior year\", [Property damage prior year],\n    \"Property damage YoY %\", [Property damage YoY %]\n)"
+  }
+ },
+ "noaa-storm-events-04-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Property damage\", [Property damage],\n    \"Property damage prior year\", [Property damage prior year],\n    \"Property damage YoY %\", [Property damage YoY %]\n)",
+  "readings": {
+   "Property damage by the quarter the event began, vs the same quarter of 2024, change as a fraction": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Property damage\", [Property damage],\n    \"Property damage prior year\", [Property damage prior year],\n    \"Property damage YoY %\", [Property damage YoY %]\n)"
+  }
+ },
+ "noaa-storm-events-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)",
+  "readings": {
+   "Events that began in 2025 with a property damage figure on record (a reported $0 counts, a blank is unknown and left out), count and average per event group": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)"
+  }
+ },
+ "noaa-storm-events-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)",
+  "readings": {
+   "Events that began in 2025 with a property damage figure on record (a reported $0 counts, a blank is unknown and left out), count and average per event group": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)"
+  }
+ },
+ "noaa-storm-events-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)",
+  "readings": {
+   "Events that began in 2025 with a property damage figure on record (a reported $0 counts, a blank is unknown and left out), count and average per event group": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)"
+  }
+ },
+ "noaa-storm-events-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)",
+  "readings": {
+   "Events that began in 2025 with a property damage figure on record (a reported $0 counts, a blank is unknown and left out), count and average per event group": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Event Type'[Event Group],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    \"Events with figure\", COUNT ( 'Fact Event'[Property Damage USD] ),\n    \"Avg property damage\", AVERAGE ( 'Fact Event'[Property Damage USD] )\n)"
+  }
+ }
+}

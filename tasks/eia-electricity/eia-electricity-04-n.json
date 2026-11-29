@@ -1,0 +1,225 @@
+{
+ "id": "eia-electricity-04-n",
+ "model": "eia-electricity",
+ "split": "dev",
+ "question": "How much did home electricity prices change from 2024 to 2025 in each census division?",
+ "format": "Answer columns, in order: census_division, price_2025_cents_per_kwh, price_2024_cents_per_kwh, change_cents.",
+ "columns": [
+  "census_division",
+  "price_2025_cents_per_kwh",
+  "price_2024_cents_per_kwh",
+  "change_cents"
+ ],
+ "column_types": [
+  "text",
+  "number",
+  "number",
+  "number"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "tolerance": {
+  "price_2025_cents_per_kwh": {
+   "abs": 0.005
+  },
+  "price_2024_cents_per_kwh": {
+   "abs": 0.005
+  },
+  "change_cents": {
+   "abs": 0.005
+  }
+ },
+ "answers": [
+  {
+   "reading": "Annual price = residential revenue / residential kWh for the year, in cents per kWh, per division",
+   "sql": "WITH p AS (\n  SELECT s.census_division, d.year, SUM(f.revenue_amount_usd) / SUM(f.sales_amount_kwh) * 100 AS price\n  FROM fact_retail_sales f JOIN date d ON d.date = f.date JOIN state s ON s.state_code = f.state_code\n  WHERE f.sector = 'Residential' AND d.year IN (2024, 2025)\n  GROUP BY 1, 2)\nSELECT a.census_division, a.price AS price_2025_cents_per_kwh, b.price AS price_2024_cents_per_kwh, a.price - b.price AS change_cents\nFROM p a JOIN p b ON b.census_division = a.census_division AND b.year = 2024\nWHERE a.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "East North Central",
+     17.61953474195925,
+     16.480533977367205,
+     1.1390007645920441
+    ],
+    [
+     "East South Central",
+     14.087944281210651,
+     13.396357875072301,
+     0.6915864061383505
+    ],
+    [
+     "Middle Atlantic",
+     22.672478463920616,
+     20.626770044806968,
+     2.045708419113648
+    ],
+    [
+     "Mountain",
+     14.353380685625996,
+     14.12347571433611,
+     0.22990497128988707
+    ],
+    [
+     "New England",
+     28.8442941670902,
+     27.67888550650723,
+     1.1654086605829725
+    ],
+    [
+     "Pacific",
+     24.60555049301475,
+     24.566276973050435,
+     0.03927351996431483
+    ],
+    [
+     "South Atlantic",
+     15.317804773311178,
+     14.512666613629507,
+     0.80513815968167
+    ],
+    [
+     "West North Central",
+     13.831975396917029,
+     13.46545415476933,
+     0.36652124214769977
+    ],
+    [
+     "West South Central",
+     14.611062781225442,
+     14.041948941623456,
+     0.5691138396019859
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Mean of the twelve monthly division prices (wrong: price is revenue / kWh for the year)",
+   "sql": "WITH g AS (\n  SELECT s.census_division, d.year, f.date AS k, SUM(f.revenue_amount_usd) / SUM(f.sales_amount_kwh) * 100 AS price\n  FROM fact_retail_sales f JOIN date d ON d.date = f.date JOIN state s ON s.state_code = f.state_code\n  WHERE f.sector = 'Residential' AND d.year IN (2024, 2025)\n  GROUP BY 1, 2, 3),\np AS (SELECT census_division, year, AVG(price) AS price FROM g GROUP BY 1, 2)\nSELECT a.census_division, a.price, b.price, a.price - b.price\nFROM p a JOIN p b ON b.census_division = a.census_division AND b.year = 2024\nWHERE a.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "East North Central",
+     17.679665478543214,
+     16.530942595907394,
+     1.1487228826358198
+    ],
+    [
+     "East South Central",
+     14.158923254051473,
+     13.467064587586165,
+     0.6918586664653077
+    ],
+    [
+     "Middle Atlantic",
+     22.655408380143413,
+     20.60780319973706,
+     2.0476051804063538
+    ],
+    [
+     "Mountain",
+     14.331239314109155,
+     14.088486409658927,
+     0.2427529044502279
+    ],
+    [
+     "New England",
+     28.898017698774865,
+     27.708564854392836,
+     1.1894528443820285
+    ],
+    [
+     "Pacific",
+     24.643085283516697,
+     24.59929256669678,
+     0.04379271681991881
+    ],
+    [
+     "South Atlantic",
+     15.357470399723915,
+     14.55219003303751,
+     0.8052803666864055
+    ],
+    [
+     "West North Central",
+     13.857308875710183,
+     13.470318858585768,
+     0.3869900171244147
+    ],
+    [
+     "West South Central",
+     14.624623749055965,
+     14.070792692308032,
+     0.5538310567479332
+    ]
+   ]
+  },
+  {
+   "reading": "Mean of the states' annual prices (wrong: price is revenue / kWh over the division)",
+   "sql": "WITH g AS (\n  SELECT s.census_division, d.year, f.state_code AS k, SUM(f.revenue_amount_usd) / SUM(f.sales_amount_kwh) * 100 AS price\n  FROM fact_retail_sales f JOIN date d ON d.date = f.date JOIN state s ON s.state_code = f.state_code\n  WHERE f.sector = 'Residential' AND d.year IN (2024, 2025)\n  GROUP BY 1, 2, 3),\np AS (SELECT census_division, year, AVG(price) AS price FROM g GROUP BY 1, 2)\nSELECT a.census_division, a.price, b.price, a.price - b.price\nFROM p a JOIN p b ON b.census_division = a.census_division AND b.year = 2024\nWHERE a.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "East North Central",
+     17.72890441415737,
+     16.620740280020225,
+     1.1081641341371444
+    ],
+    [
+     "East South Central",
+     14.117869759599891,
+     13.445296610542638,
+     0.6725731490572535
+    ],
+    [
+     "Middle Atlantic",
+     22.722239290358726,
+     20.512832795666693,
+     2.2094064946920327
+    ],
+    [
+     "Mountain",
+     13.783830058449912,
+     13.485501287425244,
+     0.2983287710246678
+    ],
+    [
+     "New England",
+     27.367575168731943,
+     26.05653081862229,
+     1.311044350109654
+    ],
+    [
+     "Pacific",
+     25.298543463298753,
+     25.24994443411159,
+     0.0485990291871623
+    ],
+    [
+     "South Atlantic",
+     16.481633515548776,
+     15.35603942566405,
+     1.125594089884725
+    ],
+    [
+     "West North Central",
+     13.482463417245997,
+     13.116367932570046,
+     0.36609548467595054
+    ],
+    [
+     "West South Central",
+     13.496978980428203,
+     12.804951120664505,
+     0.692027859763698
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "prior-period",
+  "ratio",
+  "group-by"
+ ],
+ "tier": 3,
+ "notes": "Data: EIA's Form EIA-861M file as published with the September 2026 release (41,004 rows: 51 areas x 201 months x 4 sectors, January 2010 to September 2026). Only sheet Monthly-States is used; EIA's Total column is not loaded; revenue is EIA's thousand dollars x 1,000 and sales EIA's MWh x 1,000. 2023 to 2025 are Final data (2026 is Preliminary and revised, so it is not asked about). Prices are ratios of sums (revenue / kWh x 100), never an average of EIA's per-row price. EIA publishes cents/kWh to two decimals, so the three numeric columns carry an abs 0.005 tolerance; averaging monthly or state prices lands 0.01 to 0.1 cents away and fails.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

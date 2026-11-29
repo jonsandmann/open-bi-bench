@@ -1,0 +1,93 @@
+{
+ "id": "noaa-storm-events-04",
+ "model": "noaa-storm-events",
+ "split": "dev",
+ "question": "For each quarter of 2025 (as `2025 Q1` .. `2025 Q4`), by the date the event began, give the reported property damage, the property damage in the same quarter of 2024, and the year-over-year change as a fraction of the 2024 figure (-0.25 = 25% lower).",
+ "format": "Answer columns, in order: year_quarter, property_damage (US dollars), property_damage_prior_year (US dollars), yoy_change.",
+ "columns": [
+  "year_quarter",
+  "property_damage",
+  "property_damage_prior_year",
+  "yoy_change"
+ ],
+ "column_types": [
+  "text",
+  "amount",
+  "amount",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Property damage by the quarter the event began, vs the same quarter of 2024, change as a fraction",
+   "sql": "WITH q AS (SELECT d.year, d.quarter_number, sum(e.property_damage_usd) AS damage FROM fact_event e JOIN date d ON d.date = e.begin_date GROUP BY d.year, d.quarter_number) SELECT '2025 Q' || c.quarter_number AS year_quarter, c.damage AS property_damage, p.damage AS property_damage_prior_year, (c.damage - p.damage) / p.damage AS yoy_change FROM q c JOIN q p ON p.year = 2024 AND p.quarter_number = c.quarter_number WHERE c.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     457862780.0,
+     736744580.0,
+     -0.3785325438023582
+    ],
+    [
+     "2025 Q2",
+     2187505660.0,
+     1647237630.0,
+     0.3279842690334849
+    ],
+    [
+     "2025 Q3",
+     1684826560.0,
+     10706279310.0,
+     -0.8426319255069015
+    ],
+    [
+     "2025 Q4",
+     300925360.0,
+     2651242110.0,
+     -0.8864964618414273
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Each quarter against the quarter before it (wrong: the question asks for the same quarter a year earlier)",
+   "sql": "WITH q AS (SELECT d.year, d.quarter_number, sum(e.property_damage_usd) AS damage FROM fact_event e JOIN date d ON d.date = e.begin_date GROUP BY d.year, d.quarter_number) , s AS (SELECT year, quarter_number, damage, lag(damage) OVER (ORDER BY year, quarter_number) AS prev FROM q) SELECT '2025 Q' || quarter_number AS year_quarter, damage AS property_damage, prev AS property_damage_prior_year, (damage - prev) / prev AS yoy_change FROM s WHERE year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "2025 Q1",
+     457862780.0,
+     2651242110.0,
+     -0.8273025393369299
+    ],
+    [
+     "2025 Q2",
+     2187505660.0,
+     457862780.0,
+     3.77764464715826
+    ],
+    [
+     "2025 Q3",
+     1684826560.0,
+     2187505660.0,
+     -0.22979556542038845
+    ],
+    [
+     "2025 Q4",
+     300925360.0,
+     1684826560.0,
+     -0.8213908973514757
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "prior-period",
+  "ratio"
+ ],
+ "tier": 3,
+ "notes": "Data: NOAA Storm Events details and fatalities files for data years 2024 and 2025, vintage c20261119 (143,307 events, 2,074 fatality rows). An event is one county or zone segment of a storm (one event id); its year is the year of the day it began (BEGIN_YEARMONTH + BEGIN_DAY). Damage text is turned into dollars by its suffix (K thousands, M millions, B billions, H hundreds); a blank damage cell is unknown and stays empty, never $0, so it is left out of sums, counts and averages. Quarters are calendar quarters of the begin date. The ratio is of exact dollar sums.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,50 @@
+{
+ "eia-electricity-01-n": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Revenue\", [Revenue] ),\n    'Date'[Year] = 2024\n)",
+  "readings": {
+   "Retail revenue for calendar 2024, every sector (residential, commercial, industrial, transportation), 50 states plus DC": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Revenue\", [Revenue] ),\n    'Date'[Year] = 2024\n)"
+  }
+ },
+ "eia-electricity-01": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Revenue\", [Revenue] ),\n    'Date'[Year] = 2024\n)",
+  "readings": {
+   "Retail revenue for calendar 2024, every sector (residential, commercial, industrial, transportation), 50 states plus DC": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Revenue\", [Revenue] ),\n    'Date'[Year] = 2024\n)"
+  }
+ },
+ "eia-electricity-04-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Division],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Price\", [Price cents per kWh],\n    \"Price prior year\", [Price prior year cents per kWh],\n    \"Price YoY cents\", [Price YoY cents]\n)",
+  "readings": {
+   "Annual price = residential revenue / residential kWh for the year, in cents per kWh, per division": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Division],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Price\", [Price cents per kWh],\n    \"Price prior year\", [Price prior year cents per kWh],\n    \"Price YoY cents\", [Price YoY cents]\n)"
+  }
+ },
+ "eia-electricity-04": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Division],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Price\", [Price cents per kWh],\n    \"Price prior year\", [Price prior year cents per kWh],\n    \"Price YoY cents\", [Price YoY cents]\n)",
+  "readings": {
+   "Annual price = residential revenue / residential kWh for the year, in cents per kWh, per division": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Division],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Price\", [Price cents per kWh],\n    \"Price prior year\", [Price prior year cents per kWh],\n    \"Price YoY cents\", [Price YoY cents]\n)"
+  }
+ },
+ "eia-electricity-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)",
+  "readings": {
+   "Residential 2025 MWh by Census region; share = that over all 2025 US retail kWh, every sector and every state": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)"
+  }
+ },
+ "eia-electricity-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)",
+  "readings": {
+   "Residential 2025 MWh by Census region; share = that over all 2025 US retail kWh, every sector and every state": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)"
+  }
+ },
+ "eia-electricity-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)",
+  "readings": {
+   "Residential 2025 MWh by Census region; share = that over all 2025 US retail kWh, every sector and every state": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)"
+  }
+ },
+ "eia-electricity-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)",
+  "readings": {
+   "Residential 2025 MWh by Census region; share = that over all 2025 US retail kWh, every sector and every state": "EVALUATE\nSUMMARIZECOLUMNS (\n    State[Census Region],\n    FILTER ( ALL ( 'Date'[Year] ), 'Date'[Year] = 2025 ),\n    TREATAS ( { \"Residential\" }, Sector[Sector] ),\n    \"Residential Sales MWh\", [Sales MWh],\n    \"Share of US total\", DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ), ALL ( Sector ) ) )\n)"
+  }
+ }
+}

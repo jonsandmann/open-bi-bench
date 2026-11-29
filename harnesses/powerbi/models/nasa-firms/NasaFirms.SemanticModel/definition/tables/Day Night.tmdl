@@ -1,0 +1,11 @@
+table 'Day Night'
+
+	column 'Day Night'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Day Night
+
+	partition 'Day Night' = m
+		mode: import
+		source = #table(type table [Day Night = text], {{"Day"}, {"Night"}})

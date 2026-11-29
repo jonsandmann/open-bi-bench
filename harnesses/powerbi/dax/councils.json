@@ -1,0 +1,50 @@
+{
+ "councils-01": {
+  "gold_dax": "EVALUATE ROW ( \"meetings\", CALCULATE ( [Meetings], City[City] = \"seattle\", 'Date'[Year] = 2026 ) )",
+  "readings": {
+   "Full-council meetings dated in calendar 2026 (the data runs to 24 Nov 2026)": "EVALUATE ROW ( \"meetings\", CALCULATE ( [Meetings], City[City] = \"seattle\", 'Date'[Year] = 2026 ) )"
+  }
+ },
+ "councils-01-n": {
+  "gold_dax": "EVALUATE ROW ( \"meetings\", CALCULATE ( [Meetings], City[City] = \"seattle\", 'Date'[Year] = 2026 ) )",
+  "readings": {
+   "Full-council meetings dated in calendar 2026 (the data runs to 24 Nov 2026)": "EVALUATE ROW ( \"meetings\", CALCULATE ( [Meetings], City[City] = \"seattle\", 'Date'[Year] = 2026 ) )"
+  }
+ },
+ "councils-04": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS (\n        'Date'[Year Month],\n        \"no_votes\", [No Votes],\n        \"no_votes_ytd\", TOTALYTD ( [No Votes], 'Date'[Date] )\n    ),\n    City[City] = \"denver\",\n    'Date'[Year] = 2026,\n    'Date'[Month Number] <= 5\n)\nORDER BY 'Date'[Year Month]",
+  "readings": {
+   "One no per member per roll call, by meeting month January-May 2026; the running total starts on 1 January 2026": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS (\n        'Date'[Year Month],\n        \"no_votes\", [No Votes],\n        \"no_votes_ytd\", TOTALYTD ( [No Votes], 'Date'[Date] )\n    ),\n    City[City] = \"denver\",\n    'Date'[Year] = 2026,\n    'Date'[Month Number] <= 5\n)\nORDER BY 'Date'[Year Month]"
+  }
+ },
+ "councils-04-n": {
+  "gold_dax": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS (\n        'Date'[Year Month],\n        \"no_votes\", [No Votes],\n        \"no_votes_ytd\", TOTALYTD ( [No Votes], 'Date'[Date] )\n    ),\n    City[City] = \"denver\",\n    'Date'[Year] = 2026,\n    'Date'[Month Number] <= 5\n)\nORDER BY 'Date'[Year Month]",
+  "readings": {
+   "One no per member per roll call, by meeting month January-May 2026; the running total starts on 1 January 2026": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS (\n        'Date'[Year Month],\n        \"no_votes\", [No Votes],\n        \"no_votes_ytd\", TOTALYTD ( [No Votes], 'Date'[Date] )\n    ),\n    City[City] = \"denver\",\n    'Date'[Year] = 2026,\n    'Date'[Month Number] <= 5\n)\nORDER BY 'Date'[Year Month]"
+  }
+ },
+ "councils-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)",
+  "readings": {
+   "Each matter once (all its readings are one decision), first dollar figure in its title, whole period in the data": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)"
+  }
+ },
+ "councils-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)",
+  "readings": {
+   "Each matter once (all its readings are one decision), first dollar figure in its title, whole period in the data": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)"
+  }
+ },
+ "councils-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)",
+  "readings": {
+   "Each matter once (all its readings are one decision), first dollar figure in its title, whole period in the data": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)"
+  }
+ },
+ "councils-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)",
+  "readings": {
+   "Each matter once (all its readings are one decision), first dollar figure in its title, whole period in the data": "EVALUATE\nSUMMARIZECOLUMNS (\n    City[City],\n    TREATAS ( { \"denver\", \"madison\" }, City[City] ),\n    \"matters\", [Items with Dollar Figure],\n    \"decided_dollars\", [Decided Dollars]\n)"
+  }
+ }
+}

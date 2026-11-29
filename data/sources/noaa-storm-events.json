@@ -1,0 +1,18 @@
+{
+ "hf_repo": "jonsandmann/noaa-storm-events",
+ "revision": "505de4f545bb62845e54f700a23397833e5dd866",
+ "license": "Public domain: NOAA NCEI Storm Events Database, a US government work. Cite \"NOAA National Centers for Environmental Information, Storm Events Database\".",
+ "license_url": "https://huggingface.co/datasets/jonsandmann/noaa-storm-events",
+ "files": [
+  {
+   "path": "data/details.parquet",
+   "sha256": "fab24decf598ce09c8373697f18259eb4acbff138ee8af69fd65b30ec14962bd",
+   "size": 1837502
+  },
+  {
+   "path": "data/fatalities.parquet",
+   "sha256": "059d8f5ffa6a3657fb369d66302c7aef49a69fc1c4432db205696047da4bae6a",
+   "size": 16688
+  }
+ ]
+}

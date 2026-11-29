@@ -1,0 +1,25 @@
+table 'Inspection Type'
+
+	column 'Inspection Type Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Inspection Type Key
+
+	column 'Inspection Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Inspection Type
+		sortByColumn: 'Inspection Type Sort'
+
+	column 'Inspection Type Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Inspection Type Sort
+
+	partition 'Inspection Type' = m
+		mode: import
+		source = #table(type table [Inspection Type Key = text, Inspection Type = text, Inspection Type Sort = Int64.Type], {{"routine", "Routine", 1}, {"reinspection", "Re-inspection", 2}, {"complaint", "Complaint", 3}, {"pre_opening", "Pre-opening", 4}, {"other", "Other", 5}})

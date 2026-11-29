@@ -1,0 +1,32 @@
+{
+ "id": "councils-01",
+ "model": "councils",
+ "split": "dev",
+ "question": "How many full-council meetings did Seattle (city key `seattle`) hold in calendar year 2026?",
+ "format": "One number: meetings (a count).",
+ "columns": [
+  "meetings"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Full-council meetings dated in calendar 2026 (the data runs to 24 Nov 2026)",
+   "sql": "SELECT count(*) AS meetings FROM fact_meeting WHERE city = 'seattle' AND year(meeting_date) = 2026",
+   "rows": [
+    [
+     39
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Data rules: Fact meetings are full-council meetings only, cancelled meetings dropped; the data covers meetings dated 24 Nov 2025 to 24 Nov 2026. Count of Seattle meetings dated in 2026.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

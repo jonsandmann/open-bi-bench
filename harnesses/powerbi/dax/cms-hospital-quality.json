@@ -1,0 +1,50 @@
+{
+ "cms-hospital-quality-01": {
+  "gold_dax": "EVALUATE ROW ( \"five_star_hospitals\", CALCULATE ( [Five star hospitals], Hospital[State Code] = \"TX\" ) )",
+  "readings": {
+   "Texas hospitals with a CMS overall star rating of 5": "EVALUATE ROW ( \"five_star_hospitals\", CALCULATE ( [Five star hospitals], Hospital[State Code] = \"TX\" ) )"
+  }
+ },
+ "cms-hospital-quality-01-n": {
+  "gold_dax": "EVALUATE ROW ( \"five_star_hospitals\", CALCULATE ( [Five star hospitals], Hospital[State Code] = \"TX\" ) )",
+  "readings": {
+   "Texas hospitals with a CMS overall star rating of 5": "EVALUATE ROW ( \"five_star_hospitals\", CALCULATE ( [Five star hospitals], Hospital[State Code] = \"TX\" ) )"
+  }
+ },
+ "cms-hospital-quality-04": {
+  "gold_dax": "EVALUATE\nVAR ByState =\n    FILTER (\n        SUMMARIZECOLUMNS (\n            Hospital[State Code],\n            TREATAS ( { \"PSI_90\" }, 'Quality Measure'[Measure ID] ),\n            \"share_worse\", [Share worse],\n            \"compared\", [Better than national] + [No different than national] + [Worse than national]\n        ),\n        [compared] >= 30\n    )\nRETURN\n    SELECTCOLUMNS ( TOPN ( 5, ByState, [share_worse], DESC ), \"state_code\", Hospital[State Code], \"share_worse\", [share_worse] )\nORDER BY [share_worse] DESC",
+  "readings": {
+   "Worse / (better + no different + worse), states with 30+ compared results, top 5": "EVALUATE\nVAR ByState =\n    FILTER (\n        SUMMARIZECOLUMNS (\n            Hospital[State Code],\n            TREATAS ( { \"PSI_90\" }, 'Quality Measure'[Measure ID] ),\n            \"share_worse\", [Share worse],\n            \"compared\", [Better than national] + [No different than national] + [Worse than national]\n        ),\n        [compared] >= 30\n    )\nRETURN\n    SELECTCOLUMNS ( TOPN ( 5, ByState, [share_worse], DESC ), \"state_code\", Hospital[State Code], \"share_worse\", [share_worse] )\nORDER BY [share_worse] DESC"
+  }
+ },
+ "cms-hospital-quality-04-n": {
+  "gold_dax": "EVALUATE\nVAR ByState =\n    FILTER (\n        SUMMARIZECOLUMNS (\n            Hospital[State Code],\n            TREATAS ( { \"PSI_90\" }, 'Quality Measure'[Measure ID] ),\n            \"share_worse\", [Share worse],\n            \"compared\", [Better than national] + [No different than national] + [Worse than national]\n        ),\n        [compared] >= 30\n    )\nRETURN\n    SELECTCOLUMNS ( TOPN ( 5, ByState, [share_worse], DESC ), \"state_code\", Hospital[State Code], \"share_worse\", [share_worse] )\nORDER BY [share_worse] DESC",
+  "readings": {
+   "Worse / (better + no different + worse), hospitals with too few cases or no comparison left out, states with 30+ rated, top 5": "EVALUATE\nVAR ByState =\n    FILTER (\n        SUMMARIZECOLUMNS (\n            Hospital[State Code],\n            TREATAS ( { \"PSI_90\" }, 'Quality Measure'[Measure ID] ),\n            \"share_worse\", [Share worse],\n            \"compared\", [Better than national] + [No different than national] + [Worse than national]\n        ),\n        [compared] >= 30\n    )\nRETURN\n    SELECTCOLUMNS ( TOPN ( 5, ByState, [share_worse], DESC ), \"state_code\", Hospital[State Code], \"share_worse\", [share_worse] )\nORDER BY [share_worse] DESC"
+  }
+ },
+ "cms-hospital-quality-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)",
+  "readings": {
+   "Hospitals with a numeric COMP_HIP_KNEE score, by the hospital's state": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)"
+  }
+ },
+ "cms-hospital-quality-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)",
+  "readings": {
+   "Hospitals with a numeric COMP_HIP_KNEE score ('Not Available' is no score), by the hospital's state": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)"
+  }
+ },
+ "cms-hospital-quality-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)",
+  "readings": {
+   "Hospitals with a numeric COMP_HIP_KNEE score, by the hospital's state": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)"
+  }
+ },
+ "cms-hospital-quality-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)",
+  "readings": {
+   "Hospitals with a numeric COMP_HIP_KNEE score ('Not Available' is no score), by the hospital's state": "EVALUATE\nSUMMARIZECOLUMNS (\n    Hospital[State Code],\n    TREATAS ( { \"CT\", \"MA\", \"ME\", \"NH\", \"RI\", \"VT\" }, Hospital[State Code] ),\n    TREATAS ( { \"COMP_HIP_KNEE\" }, 'Quality Measure'[Measure ID] ),\n    \"scored_hospitals\", CALCULATE ( [Hospitals with a result], KEEPFILTERS ( NOT ISBLANK ( 'Fact Measure Result'[Score] ) ) )\n)"
+  }
+ }
+}

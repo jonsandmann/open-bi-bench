@@ -1,0 +1,11 @@
+table 'Year Position'
+
+	column 'Year Position'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Year Position
+
+	partition 'Year Position' = m
+		mode: import
+		source = #table(type table [Year Position = text], {{"Latest"}, {"Prior"}})

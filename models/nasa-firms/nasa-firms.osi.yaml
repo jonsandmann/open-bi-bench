@@ -1,0 +1,434 @@
+# NASA FIRMS active fires (Portugal, 2024-2025) as an Open Semantic Interchange (Apache Ossie 0.3.0.dev0) model.
+# Each dataset's source is a view in views.sql.
+version: 0.3.0.dev0
+name: nasa_firms
+description: 'NASA FIRMS active-fire detections over Portugal, 2024 and 2025: every hotspot pixel that VIIRS on NOAA-20, VIIRS
+  on Suomi NPP, and MODIS on Terra and Aqua saw, with its fire radiative power, confidence and hotspot type. Public domain
+  (NASA); cite NASA FIRMS.'
+ai_context:
+  instructions: 'A detection is not a fire: the three products (VIIRS NOAA-20, VIIRS S-NPP, MODIS) see the same fires, so
+    never add their detections or FRP; answer one source at a time (VIIRS NOAA-20 is the default product). Terra and Aqua
+    together are the one MODIS product. Dates are the UTC acquisition date. A daily average counts every calendar day, with
+    no-detection days as zero.'
+datasets:
+- name: confidence_band
+  source: confidence_band
+  primary_key:
+  - confidence_band
+  description: 'Detection confidence on one scale for both instruments: VIIRS l, n, h become Low, Nominal, High; MODIS 0 to
+    100 becomes Low under 30, Nominal 30 to 79, High 80 and over.'
+  fields:
+  - name: confidence_band
+    expression:
+      sql: confidence_band
+    datatype: String
+    description: Low, Nominal or High. Primary key, related to 'Fact Detection'[Confidence Band].
+  - name: band_sort
+    expression:
+      sql: band_sort
+    datatype: Integer
+    description: 'Sort order: 1 Low, 2 Nominal, 3 High.'
+- name: country
+  source: country
+  primary_key:
+  - country
+  description: Country of the FIRMS country file the detection came from (the file is already clipped to the country). One
+    row per country loaded.
+  fields:
+  - name: country
+    expression:
+      sql: country
+    datatype: String
+    description: Country name, for example Portugal. Primary key, related to 'Fact Detection'[Country].
+- name: date
+  source: date
+  primary_key:
+  - date
+  description: 'Calendar dimension, one row per day from 1 January FirstYear to 31 December LastYear. Marked as the model''s
+    date table. Related to ''Fact Detection''[Acq Date], the UTC date of the satellite acquisition: not Portugal''s local
+    date (a detection at 23:30 UTC in summer is already the next day locally). There is no second date.'
+  fields:
+  - name: date
+    expression:
+      sql: date
+    datatype: Date
+    description: Calendar date (UTC). Primary key, related to 'Fact Detection'[Acq Date].
+    dimension:
+      is_time: true
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: Calendar year, for example 2026.
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4. Sorted by Quarter Number.
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2026 Q3. Sorted by Year Quarter Number.
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for Year Quarter: year times 10 plus quarter, for example 20263.'
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December. Sorted by Month Number.
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec. Sorted by Month Number.
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM, for example 2026-08. Sorted by Year Month Sort.
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for Year Month: year times 100 plus month, for example 202608.'
+  - name: month_start
+    expression:
+      sql: month_start
+    datatype: Date
+    description: First day of the month the date falls in.
+    dimension:
+      is_time: true
+- name: day_night
+  source: day_night
+  primary_key:
+  - day_night
+  description: The satellite's day or night flag for the pixel (from the solar zenith angle), not local civil time.
+  fields:
+  - name: day_night
+    expression:
+      sql: day_night
+    datatype: String
+    description: Day or Night. Primary key, related to 'Fact Detection'[Day Night].
+- name: fact_detection
+  source: fact_detection
+  description: 'Fact table: NASA FIRMS active-fire detections from the country yearly archive files, one row per detection
+    (one satellite pixel on one overpass) for each product, country and year loaded. A detection is not a fire: the same fire
+    is seen again on the next overpass and by the other satellites, so the three products are never added (the source rule
+    in every measure). Every column is hidden; analysis goes through the measures and the dimensions. Source: NASA LANCE FIRMS,
+    CC0 with a requested citation (the Citation measure).'
+  fields:
+  - name: detection_key
+    expression:
+      sql: detection_key
+    datatype: String
+    description: Source, acquisition date, time, latitude and longitude joined with "|". Unique in the loaded files.
+  - name: acq_date
+    expression:
+      sql: acq_date
+    datatype: Date
+    description: UTC calendar date of the acquisition, not Portugal's local date (UTC+1 in summer). Foreign key to 'Date'[Date].
+    dimension:
+      is_time: true
+  - name: acq_time
+    expression:
+      sql: acq_time
+    datatype: String
+    description: Acquisition time, HHMM UTC. Text, not a date.
+  - name: source
+    expression:
+      sql: source
+    datatype: String
+    description: 'Product: VIIRS NOAA-20, VIIRS S-NPP or MODIS, from the file. Foreign key to Source[Source].'
+  - name: satellite
+    expression:
+      sql: satellite
+    datatype: String
+    description: 'Satellite code: N20, N, Terra, Aqua. Foreign key to Satellite[Satellite].'
+  - name: country
+    expression:
+      sql: country
+    datatype: String
+    description: Country of the file. Foreign key to Country[Country].
+  - name: latitude
+    expression:
+      sql: latitude
+    datatype: Decimal
+    description: Pixel centre latitude, WGS84, kept to four decimals (about 11 m; the pixel is 375 m or 1 km).
+  - name: longitude
+    expression:
+      sql: longitude
+    datatype: Decimal
+    description: Pixel centre longitude, WGS84, kept to four decimals.
+  - name: frp
+    expression:
+      sql: frp
+    datatype: Decimal
+    description: Fire radiative power of the pixel in megawatts. Read through Total FRP and Average FRP.
+  - name: confidence
+    expression:
+      sql: confidence
+    datatype: String
+    description: 'Confidence as published: VIIRS l, n or h; MODIS 0 to 100.'
+  - name: confidence_band
+    expression:
+      sql: confidence_band
+    datatype: String
+    description: Low, Nominal or High on one scale for both instruments. Foreign key to 'Confidence Band'[Confidence Band].
+  - name: day_night
+    expression:
+      sql: day_night
+    datatype: String
+    description: Day or Night (the satellite's flag). Foreign key to 'Day Night'[Day Night].
+  - name: type_code
+    expression:
+      sql: type_code
+    datatype: String
+    description: Hotspot type code 0 to 3. Foreign key to 'Hotspot Type'[Type Code].
+  - name: brightness
+    expression:
+      sql: brightness
+    datatype: Decimal
+    description: Brightness temperature in kelvin (VIIRS I-4 channel, MODIS channel 21/22). Not comparable across instruments.
+- name: hotspot_type
+  source: hotspot_type
+  primary_key:
+  - type_code
+  description: FIRMS's inferred hotspot type. Every type is loaded and counted by default; Vegetation detections and Vegetation
+    FRP keep type 0 only. Static land sources (gas flares, industrial heat) stay in the data so the counts agree with FIRMS.
+  fields:
+  - name: type_code
+    expression:
+      sql: type_code
+    datatype: String
+    description: FIRMS type code 0 to 3. Primary key, related to 'Fact Detection'[Type Code].
+  - name: hotspot_type
+    expression:
+      sql: hotspot_type
+    datatype: String
+    description: Presumed vegetation fire (0), Active volcano (1), Other static land source (2), Offshore (3).
+- name: satellite
+  source: satellite
+  primary_key:
+  - satellite
+  description: 'The four satellites behind the three products: NOAA-20 (VIIRS NOAA-20), Suomi NPP (VIIRS S-NPP), and Terra
+    and Aqua, the morning and afternoon overpasses of the one MODIS product. Picking satellites counts as picking their sources:
+    Terra and Aqua together are one source (MODIS); NOAA-20 with Terra is two, and the rule returns blank.'
+  fields:
+  - name: satellite
+    expression:
+      sql: satellite
+    datatype: String
+    description: 'FIRMS''s satellite code: N20, N (Suomi NPP), Terra, Aqua. Primary key, related to ''Fact Detection''[Satellite].'
+  - name: satellite_name
+    expression:
+      sql: satellite_name
+    datatype: String
+    description: 'Satellite name: NOAA-20, Suomi NPP, Terra or Aqua.'
+  - name: source
+    expression:
+      sql: source
+    datatype: String
+    description: The product the satellite's detections belong to (same names as Source[Source]). The source rule reads it.
+  - name: satellite_sort
+    expression:
+      sql: satellite_sort
+    datatype: Integer
+    description: 'Sort order: NOAA-20, Suomi NPP, Terra, Aqua.'
+- name: source
+  source: source
+  primary_key:
+  - source
+  description: 'The three FIRMS active-fire products. Each sees the same fires on its own overpasses, so their detections
+    are never added: a pixel that all three see is three rows. Every measure in the Detections, FRP and Time folders reads
+    VIIRS NOAA-20 when no source is picked, one source when one is picked, and blank when two or three are.'
+  fields:
+  - name: source
+    expression:
+      sql: source
+    datatype: String
+    description: VIIRS NOAA-20, VIIRS S-NPP or MODIS. Primary key, related to 'Fact Detection'[Source].
+  - name: instrument
+    expression:
+      sql: instrument
+    datatype: String
+    description: VIIRS (375 m) or MODIS (1 km).
+  - name: pixel
+    expression:
+      sql: pixel
+    datatype: String
+    description: 'Nominal pixel size at nadir, 375 m or 1 km. A label: never multiply it by detections (overpasses overlap
+      and pixels grow off nadir).'
+  - name: source_sort
+    expression:
+      sql: source_sort
+    datatype: Integer
+    description: 'Sort order: 1 VIIRS NOAA-20 (the default product), 2 VIIRS S-NPP, 3 MODIS.'
+relationships:
+- name: fact_detection_to_date
+  from: fact_detection
+  to: date
+  from_columns:
+  - acq_date
+  to_columns:
+  - date
+- name: fact_detection_to_source
+  from: fact_detection
+  to: source
+  from_columns:
+  - source
+  to_columns:
+  - source
+- name: fact_detection_to_satellite
+  from: fact_detection
+  to: satellite
+  from_columns:
+  - satellite
+  to_columns:
+  - satellite
+- name: fact_detection_to_country
+  from: fact_detection
+  to: country
+  from_columns:
+  - country
+  to_columns:
+  - country
+- name: fact_detection_to_confidence_band
+  from: fact_detection
+  to: confidence_band
+  from_columns:
+  - confidence_band
+  to_columns:
+  - confidence_band
+- name: fact_detection_to_day_night
+  from: fact_detection
+  to: day_night
+  from_columns:
+  - day_night
+  to_columns:
+  - day_night
+- name: fact_detection_to_hotspot_type
+  from: fact_detection
+  to: hotspot_type
+  from_columns:
+  - type_code
+  to_columns:
+  - type_code
+metrics:
+- name: detections
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(*), 0) END
+  datatype: Integer
+  description: 'Detections under the source rule: VIIRS NOAA-20 when no source or satellite is picked, the one source picked,
+    or blank when two or three sources are picked (adding products counts the same fire two or three times). Here: blank whenever
+    the rows in the query hold more than one source (product), so the products are never added; filter or group by source.
+    Unlike the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank instead.'
+- name: detections_in_source
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(*), 0) END
+  datatype: Integer
+  description: 'Detections of the one source in context, for a matrix with Source on rows. Blank wherever more than one source
+    is in context, including the matrix total and an unfiltered card, so the three rows are never summed. Here: blank whenever
+    the rows in the query hold more than one source.'
+- name: vegetation_detections
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(*) FILTER (WHERE fact_detection.type_code =
+      '0'), 0) END
+  datatype: Integer
+  description: 'Detections of presumed vegetation fires (hotspot type 0), under the source rule. Here: blank whenever the
+    rows in the query hold more than one source (product), so the products are never added; filter or group by source. Unlike
+    the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank instead.'
+- name: high_confidence_detections
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(*) FILTER (WHERE fact_detection.confidence_band
+      = 'High'), 0) END
+  datatype: Integer
+  description: 'High-confidence detections (VIIRS h, MODIS 80 and over), under the source rule. Here: blank whenever the rows
+    in the query hold more than one source (product), so the products are never added; filter or group by source. Unlike the
+    Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank instead.'
+- name: high_confidence_share
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN COUNT(*) FILTER (WHERE fact_detection.confidence_band =
+      'High') * 1.0 / NULLIF(COUNT(*), 0) END
+  datatype: Decimal
+  description: 'High-confidence detections as a share of detections, same source on both sides. Here: blank whenever the rows
+    in the query hold more than one source (product), so the products are never added; filter or group by source. Unlike the
+    Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank instead.'
+- name: day_share
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN COUNT(*) FILTER (WHERE fact_detection.day_night = 'Day')
+      * 1.0 / NULLIF(COUNT(*), 0) END
+  datatype: Decimal
+  description: 'Daytime detections (the satellite''s day flag) as a share of detections, same source on both sides. Here:
+    blank whenever the rows in the query hold more than one source (product), so the products are never added; filter or group
+    by source. Unlike the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank
+    instead.'
+- name: satellites_in_scope
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(DISTINCT fact_detection.satellite), 0) END
+  datatype: Integer
+  description: 'Satellites with a detection in context, under the source rule: 1 for NOAA-20 or S-NPP, up to 2 for MODIS (Terra
+    and Aqua). Here: blank whenever the rows in the query hold more than one source (product), so the products are never added;
+    filter or group by source. Unlike the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen:
+    the answer is blank instead.'
+- name: total_frp
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN SUM(fact_detection.frp) END
+  datatype: Decimal
+  description: 'Sum of pixel fire radiative power in megawatts, under the source rule. A sum over pixels and overpasses, not
+    the power of distinct fires; VIIRS and MODIS totals are not comparable (different pixel sizes). Here: blank whenever the
+    rows in the query hold more than one source (product), so the products are never added; filter or group by source. Unlike
+    the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank instead.'
+- name: average_frp
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN SUM(fact_detection.frp) / NULLIF(COUNT(*), 0) END
+  datatype: Decimal
+  description: 'Mean FRP per detection in megawatts, under the source rule. The mean of pixels, not the power of a fire. Here:
+    blank whenever the rows in the query hold more than one source (product), so the products are never added; filter or group
+    by source. Unlike the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank
+    instead.'
+- name: vegetation_frp
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN SUM(fact_detection.frp) FILTER (WHERE fact_detection.type_code
+      = '0') END
+  datatype: Decimal
+  description: 'FRP of presumed vegetation fires (hotspot type 0), under the source rule. Here: blank whenever the rows in
+    the query hold more than one source (product), so the products are never added; filter or group by source. Unlike the
+    Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank instead.'
+- name: static_land_detections
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(*) FILTER (WHERE fact_detection.type_code =
+      '2'), 0) END
+  datatype: Integer
+  description: 'Detections of other static land sources (hotspot type 2: gas flares, industrial heat), under the source rule.
+    Included in Detections. Here: blank whenever the rows in the query hold more than one source (product), so the products
+    are never added; filter or group by source. Unlike the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source
+    is chosen: the answer is blank instead.'
+- name: low_confidence_detections
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_detection.source) = 1 THEN NULLIF(COUNT(*) FILTER (WHERE fact_detection.confidence_band
+      = 'Low'), 0) END
+  datatype: Integer
+  description: 'Low-confidence detections (VIIRS l, MODIS under 30), under the source rule. Included in Detections. Here:
+    blank whenever the rows in the query hold more than one source (product), so the products are never added; filter or group
+    by source. Unlike the Power BI model, nothing picks VIIRS NOAA-20 by itself when no source is chosen: the answer is blank
+    instead.'
+- name: all_product_rows
+  expression:
+    sql: NULLIF(COUNT(*), 0)
+  datatype: Integer
+  description: 'Every detection row in context, all sources added. Audit only: it counts the same fire once per product that
+    saw it.'

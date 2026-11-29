@@ -1,0 +1,81 @@
+{
+ "id": "city-finances-15",
+ "model": "city-finances",
+ "split": "dev",
+ "question": "For the Washington cities near Bellevue, how many figures were read from each city's fiscal year 2025 audited report? List only the cities with at least one figure from a fiscal year 2025 report.",
+ "format": "Columns, in order: city (as 'Bellevue, WA'), figures (a count of figure rows).",
+ "columns": [
+  "city",
+  "figures"
+ ],
+ "column_types": [
+  "text",
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only",
+   "sql": "SELECT c.city, count(*) AS figures FROM fact_figure f JOIN city c USING (city_key)\nWHERE c.city_group = 'Washington near Bellevue' AND f.city_key IN (SELECT city_key FROM fact_figure WHERE year_position = 'Latest' AND year(fiscal_year_end) = 2025) GROUP BY c.city",
+   "rows": [
+    [
+     "Bellevue, WA",
+     68
+    ],
+    [
+     "Kirkland, WA",
+     74
+    ],
+    [
+     "Spokane, WA",
+     61
+    ],
+    [
+     "Tacoma, WA",
+     71
+    ],
+    [
+     "Renton, WA",
+     66
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Counting figures whose own fiscal year is 2025 (wrong: only the current-year column)",
+   "sql": "SELECT c.city, count(*) FROM fact_figure f JOIN city c USING (city_key)\nWHERE c.city_group = 'Washington near Bellevue' AND year(f.fiscal_year_end) = 2025 GROUP BY c.city",
+   "rows": [
+    [
+     "Renton, WA",
+     34
+    ],
+    [
+     "Bellevue, WA",
+     36
+    ],
+    [
+     "Spokane, WA",
+     32
+    ],
+    [
+     "Kirkland, WA",
+     39
+    ],
+    [
+     "Tacoma, WA",
+     37
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "role-playing-date",
+  "provenance",
+  "group-by"
+ ],
+ "tier": 4,
+ "notes": "Data: the public city-finances release (Hugging Face jonsandmann/city-finances, 4,285 rows, 61 cities). Values are whole dollars (USD millions x 1,000,000, rounded). A city's Latest year is its newest fiscal year in the data; Prior is that same report's comparative column. Fiscal year = the calendar year the fiscal year ends in. A figure's fiscal year is the year it is FOR, not the report it was read FROM: each city's figures all come from one report, its Latest year plus that report's comparative (Prior) column, so a city whose latest report is FY2025 counts all its rows. Redmond's latest report is FY2024 (no row); Kent and Bothell were never read. Washington near Bellevue is the nine Washington cities other than Seattle (a Top 50 city). Differs from the original audited figure: Everett WA (79) is not in the public release (its report came from MSRB EMMA, whose terms forbid redistribution), so five cities remain; the other five counts are unchanged.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

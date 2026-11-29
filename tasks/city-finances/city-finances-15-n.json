@@ -1,0 +1,179 @@
+{
+ "id": "city-finances-15-n",
+ "model": "city-finances",
+ "split": "dev",
+ "question": "For each of the Washington cities around Bellevue, how many numbers came out of its fiscal 2025 audited report?",
+ "format": "Answer columns, in order: city, figures.",
+ "columns": [
+  "city",
+  "figures"
+ ],
+ "column_types": [
+  "text",
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "All rows read from each city's FY2025 report (current year plus its prior-year comparatives), cities with a FY2025 report only",
+   "sql": "SELECT c.city, count(*) AS figures FROM fact_figure f JOIN city c USING (city_key)\nWHERE c.city_group = 'Washington near Bellevue' AND f.city_key IN (SELECT city_key FROM fact_figure WHERE year_position = 'Latest' AND year(fiscal_year_end) = 2025) GROUP BY c.city",
+   "rows": [
+    [
+     "Bellevue, WA",
+     68
+    ],
+    [
+     "Kirkland, WA",
+     74
+    ],
+    [
+     "Spokane, WA",
+     61
+    ],
+    [
+     "Renton, WA",
+     66
+    ],
+    [
+     "Tacoma, WA",
+     71
+    ]
+   ]
+  },
+  {
+   "reading": "The same, with every group city in the data listed, Redmond at 0 (its latest report is FY2024)",
+   "sql": "SELECT c.city, CASE WHEN c.city_key IN (SELECT city_key FROM fact_figure WHERE year_position = 'Latest' AND year(fiscal_year_end) = 2025) THEN (SELECT count(*) FROM fact_figure f WHERE f.city_key = c.city_key) ELSE 0 END AS figures\nFROM city c WHERE c.city_group = 'Washington near Bellevue' AND c.in_data",
+   "rows": [
+    [
+     "Bellevue, WA",
+     68
+    ],
+    [
+     "Renton, WA",
+     66
+    ],
+    [
+     "Spokane, WA",
+     61
+    ],
+    [
+     "Redmond, WA",
+     0
+    ],
+    [
+     "Tacoma, WA",
+     71
+    ],
+    [
+     "Kirkland, WA",
+     74
+    ]
+   ]
+  },
+  {
+   "reading": "The same, with every city in the group listed, Redmond, Everett, Kent and Bothell at 0",
+   "sql": "SELECT c.city, CASE WHEN c.city_key IN (SELECT city_key FROM fact_figure WHERE year_position = 'Latest' AND year(fiscal_year_end) = 2025) THEN (SELECT count(*) FROM fact_figure f WHERE f.city_key = c.city_key) ELSE 0 END AS figures\nFROM city c WHERE c.city_group = 'Washington near Bellevue'",
+   "rows": [
+    [
+     "Bellevue, WA",
+     68
+    ],
+    [
+     "Renton, WA",
+     66
+    ],
+    [
+     "Spokane, WA",
+     61
+    ],
+    [
+     "Redmond, WA",
+     0
+    ],
+    [
+     "Tacoma, WA",
+     71
+    ],
+    [
+     "Kirkland, WA",
+     74
+    ],
+    [
+     "Kent, WA",
+     0
+    ],
+    [
+     "Everett, WA",
+     0
+    ],
+    [
+     "Bothell, WA",
+     0
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Counting figures whose own fiscal year is 2025 (wrong: only the current-year column)",
+   "sql": "SELECT c.city, count(*) FROM fact_figure f JOIN city c USING (city_key)\nWHERE c.city_group = 'Washington near Bellevue' AND year(f.fiscal_year_end) = 2025 GROUP BY c.city",
+   "rows": [
+    [
+     "Spokane, WA",
+     32
+    ],
+    [
+     "Kirkland, WA",
+     39
+    ],
+    [
+     "Bellevue, WA",
+     36
+    ],
+    [
+     "Renton, WA",
+     34
+    ],
+    [
+     "Tacoma, WA",
+     37
+    ]
+   ]
+  },
+  {
+   "reading": "Bellevue's current-year column only (wrong: its FY2025 report's comparatives count too)",
+   "sql": "SELECT c.city, count(*) FROM fact_figure f JOIN city c USING (city_key)\nWHERE c.city_group = 'Washington near Bellevue' AND f.city_key IN (SELECT city_key FROM fact_figure WHERE year_position = 'Latest' AND year(fiscal_year_end) = 2025) AND (c.city <> 'Bellevue, WA' OR year(f.fiscal_year_end) = 2025) GROUP BY c.city",
+   "rows": [
+    [
+     "Bellevue, WA",
+     36
+    ],
+    [
+     "Kirkland, WA",
+     74
+    ],
+    [
+     "Spokane, WA",
+     61
+    ],
+    [
+     "Renton, WA",
+     66
+    ],
+    [
+     "Tacoma, WA",
+     71
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "role-playing-date",
+  "provenance",
+  "group-by"
+ ],
+ "tier": 4,
+ "notes": "Data: the public city-finances release (Hugging Face jonsandmann/city-finances, 4,285 rows, 61 cities). Values are whole dollars (USD millions x 1,000,000, rounded). A city's Latest year is its newest fiscal year in the data; Prior is that same report's comparative column. Fiscal year = the calendar year the fiscal year ends in. A figure's fiscal year is the year it is FOR, not the report it was read FROM: each city's figures all come from one report, its Latest year plus that report's comparative (Prior) column, so a city whose latest report is FY2025 counts all its rows. Redmond's latest report is FY2024 (no row); Kent and Bothell were never read. Washington near Bellevue is the nine Washington cities other than Seattle (a Top 50 city). Differs from the original audited figure: Everett WA (79) is not in the public release (its report came from MSRB EMMA, whose terms forbid redistribution), so five cities remain; the other five counts are unchanged. 'Our Washington group' / 'around Bellevue' is the Washington near Bellevue city group.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

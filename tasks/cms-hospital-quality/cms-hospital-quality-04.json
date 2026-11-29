@@ -1,0 +1,53 @@
+{
+ "id": "cms-hospital-quality-04",
+ "model": "cms-hospital-quality",
+ "split": "dev",
+ "question": "On the PSI 90 patient-safety composite (measure ID PSI_90), which five states have the highest share of compared hospital results rated worse than national? The share is worse / (better + no different + worse); results with too few cases or no comparison are left out. Only consider states with at least 30 compared results. List the largest share first.",
+ "format": "Rows of state_code, share_worse (a fraction 0..1), largest share first.",
+ "columns": [
+  "state_code",
+  "share_worse"
+ ],
+ "column_types": [
+  "text",
+  "fraction"
+ ],
+ "order_matters": true,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Worse / (better + no different + worse), states with 30+ compared results, top 5",
+   "sql": "SELECT state_code, share_worse FROM (SELECT h.state_code, count(*) FILTER (WHERE compared_to_national IN ('Worse Than the National Rate', 'Worse Than the National Value')) * 1.0 / count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS share_worse, count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS compared FROM fact_measure_result r JOIN hospital h USING (facility_id) WHERE r.measure_id = 'PSI_90' GROUP BY 1) WHERE compared > 0 AND compared >= 30 ORDER BY share_worse DESC, state_code LIMIT 5",
+   "rows": [
+    [
+     "GA",
+     0.13253012048192772
+    ],
+    [
+     "NY",
+     0.12295081967213115
+    ],
+    [
+     "AL",
+     0.10526315789473684
+    ],
+    [
+     "MD",
+     0.1
+    ],
+    [
+     "WA",
+     0.08888888888888889
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "ratio",
+  "measure-filter",
+  "top-n"
+ ],
+ "tier": 3,
+ "notes": "Compared = Better / No Different / Worse Than the National Value (PSI 90 uses 'Value', the rates use 'Rate'); 'Not Available' and 'Number of Cases Too Small' are left out of both sides. GA 11/83, NY 15/122, AL 6/57, MD 4/40, WA 4/45; next MO 5/59. Data: CMS catalog release 2026-11-12 (Hospital General Information and Complications and Deaths - Hospital).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,10 @@
+{
+    "hf_repo": "jonsandmann/cms-hospital-quality",
+    "revision": "184fad164da376babafcba5bd05f891e4793c30b",
+    "license": "Public domain in the United States: a work of the US government (CMS Provider Data Catalog, data.cms.gov). Cite \"Centers for Medicare & Medicaid Services, Care Compare\"; reuse must not imply that the government endorses a product.",
+    "license_url": "https://huggingface.co/datasets/jonsandmann/cms-hospital-quality",
+    "files": [
+        {"path": "data/general-information.parquet", "sha256": "a2d849560a0d7ca71aeb5b1f089098d9946f0ce076ac3c2718a54ee13de05793", "size": 249291},
+        {"path": "data/complications-and-deaths.parquet", "sha256": "f84c4172bc903621bfb243f1140d47391c863aeea0358baa328a9bdfb4cf6fd4", "size": 633150}
+    ]
+}

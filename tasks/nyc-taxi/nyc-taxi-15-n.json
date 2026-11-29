@@ -1,0 +1,143 @@
+{
+ "id": "nyc-taxi-15-n",
+ "model": "nyc-taxi",
+ "split": "dev",
+ "question": "How is taxi revenue so far this year compared with the same point last year, by time of day? (Data runs to the end of January 2025.)",
+ "format": "Answer columns, in order: day_part, revenue_ytd (US dollars), revenue_prior_ytd (US dollars), yoy_change (a fraction: 0.25 = +25%).",
+ "columns": [
+  "day_part",
+  "revenue_ytd",
+  "revenue_prior_ytd",
+  "yoy_change"
+ ],
+ "column_types": [
+  "text",
+  "amount",
+  "amount",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Total charged to passengers (total_amount), 1-31 Jan 2025 (all the 2025 data) vs 1-31 Jan 2024",
+   "sql": "WITH last AS (SELECT max(pickup_date) AS d FROM trips),\np AS (\n  SELECT h.day_part,\n         SUM(t.total_amount) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND (SELECT d FROM last)) AS cur,\n         SUM(t.total_amount) FILTER (WHERE t.pickup_date BETWEEN DATE '2024-01-01' AND (SELECT d FROM last) - INTERVAL 1 YEAR) AS pri\n  FROM trips t JOIN time_of_day h ON h.hour = t.pickup_hour\n  GROUP BY 1)\nSELECT day_part, cur AS revenue_ytd, pri AS revenue_prior_ytd, (cur - pri) / pri AS yoy_change FROM p ORDER BY 1",
+   "rows": [
+    [
+     "Evening Rush",
+     24737617.14,
+     21828723.23,
+     0.13325991993898217
+    ],
+    [
+     "Midday",
+     28363903.94,
+     25956377.13,
+     0.09275280590747065
+    ],
+    [
+     "Morning Rush",
+     10863969.31,
+     9653258.98,
+     0.1254198538036115
+    ],
+    [
+     "Night",
+     18270347.34,
+     15715630.51,
+     0.1625589777244006
+    ],
+    [
+     "Overnight",
+     6768646.09,
+     6302208.82,
+     0.0740117129282936
+    ]
+   ]
+  },
+  {
+   "reading": "Metered fare only (fare_amount), same span",
+   "sql": "WITH last AS (SELECT max(pickup_date) AS d FROM trips),\np AS (\n  SELECT h.day_part,\n         SUM(t.fare_amount) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND (SELECT d FROM last)) AS cur,\n         SUM(t.fare_amount) FILTER (WHERE t.pickup_date BETWEEN DATE '2024-01-01' AND (SELECT d FROM last) - INTERVAL 1 YEAR) AS pri\n  FROM trips t JOIN time_of_day h ON h.hour = t.pickup_hour\n  GROUP BY 1)\nSELECT day_part, cur AS revenue_ytd, pri AS revenue_prior_ytd, (cur - pri) / pri AS yoy_change FROM p ORDER BY 1",
+   "rows": [
+    [
+     "Evening Rush",
+     15633425.64,
+     14057548.45,
+     0.11210185016292795
+    ],
+    [
+     "Midday",
+     19548281.98,
+     18062185.37,
+     0.08227667801861342
+    ],
+    [
+     "Morning Rush",
+     7548380.12,
+     6802178.04,
+     0.10970046294171976
+    ],
+    [
+     "Night",
+     12022487.83,
+     10556326.78,
+     0.1388893201731673
+    ],
+    [
+     "Overnight",
+     4610188.71,
+     4403857.32,
+     0.0468524239109545
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Against all of 2024 (wrong: one month against twelve)",
+   "sql": "WITH last AS (SELECT max(pickup_date) AS d FROM trips),\np AS (\n  SELECT h.day_part,\n         SUM(t.total_amount) FILTER (WHERE t.pickup_date BETWEEN DATE '2025-01-01' AND (SELECT d FROM last)) AS cur,\n         SUM(t.total_amount) FILTER (WHERE year(t.pickup_date) = 2024) AS pri\n  FROM trips t JOIN time_of_day h ON h.hour = t.pickup_hour\n  GROUP BY 1)\nSELECT day_part, cur AS revenue_ytd, pri AS revenue_prior_ytd, (cur - pri) / pri AS yoy_change FROM p ORDER BY 1",
+   "rows": [
+    [
+     "Evening Rush",
+     24737617.14,
+     314186777.74,
+     -0.921264614259257
+    ],
+    [
+     "Midday",
+     28363903.94,
+     367999115.42,
+     -0.922923988804625
+    ],
+    [
+     "Morning Rush",
+     10863969.31,
+     132969911.29,
+     -0.9182975366035532
+    ],
+    [
+     "Night",
+     18270347.34,
+     240952140.66,
+     -0.9241743721804874
+    ],
+    [
+     "Overnight",
+     6768646.09,
+     89759495.72,
+     -0.924591308855896
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "year-to-date",
+  "prior-period",
+  "group-by",
+  "semantics"
+ ],
+ "tier": 4,
+ "notes": "Data: TLC's 13 monthly yellow-taxi files, January 2024 to January 2025, combined and kept by pickup time from 1 Jan 2024 to the end of 31 Jan 2025: 44,644,891 trips. A trip's month and day are its pickup date. The data ends on 31 January 2025, so 2025 to date is 1-31 January 2025 and the same span of 2024 is 1-31 January 2024 (not all of 2024, which would give about -92% in every part of the day). Day part is the pickup hour's: 0-5 Overnight, 6-9 Morning Rush, 10-15 Midday, 16-19 Evening Rush, 20-23 Night. Total charged is total_amount, refunds and voids included. The metered fare alone is also accepted.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

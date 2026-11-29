@@ -1,0 +1,11 @@
+table Country
+
+	column Country
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Country
+
+	partition Country = m
+		mode: import
+		source = Table.Distinct(Table.SelectColumns(FirmsDetections, {"Country"}))

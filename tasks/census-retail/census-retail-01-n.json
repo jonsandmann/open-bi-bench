@@ -1,0 +1,52 @@
+{
+ "id": "census-retail-01-n",
+ "model": "census-retail",
+ "split": "dev",
+ "question": "What did U.S. retail and food service sales come to in 2024?",
+ "format": "Answer column: sales_millions (millions of dollars).",
+ "columns": [
+  "sales_millions"
+ ],
+ "column_types": [
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Calendar 2024, not seasonally adjusted, the thirteen additive lines (= the published retail and food services total)",
+   "sql": "SELECT SUM(f.sales_usd) / 1000000 AS sales_millions FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE f.include_in_total AND d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'",
+   "rows": [
+    [
+     8090899.0
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Retail trade only, restaurants and bars left out (wrong: the question includes food service)",
+   "sql": "SELECT SUM(f.sales_usd) / 1000000 FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE f.kind_key = 'Retail sales, total' AND d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'",
+   "rows": [
+    [
+     7106697.0
+    ]
+   ]
+  },
+  {
+   "reading": "Every published line added up (wrong: the lines nest, so sales are counted several times)",
+   "sql": "SELECT SUM(f.sales_usd) / 1000000 FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'",
+   "rows": [
+    [
+     62512190.0
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Data: the Census Bureau's Monthly Retail Trade workbook (mrtssales92-present.xlsx, the 17 Nov 2026 release: January 1992 to September 2026, September 2026 preliminary), read cell by cell: 42,534 kind x month x adjustment cells, 64 kinds of business, 417 months. Census prints millions of dollars; the tables hold dollars. The kind lines nest (441 holds 4411, which holds 44111) and include totals, so adding every line counts sales several times: the thirteen three-digit lines 441-448, 451-454 and 722 add up to the published retail and food services total with nothing left over. Answer: the twelve 2024 months of the thirteen additive lines, not seasonally adjusted (equal to the published total line). Not seasonally adjusted is the reading for a calendar-year total.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

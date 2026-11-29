@@ -1,0 +1,137 @@
+table 'Fact Payment'
+
+	measure Spending = SUM ( 'Fact Payment'[Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Spending
+
+	measure 'Payment Lines' = COUNTROWS ( 'Fact Payment' )
+		formatString: #,0
+		displayFolder: Spending
+
+	measure Reversals = CALCULATE ( [Spending], KEEPFILTERS ( 'Fact Payment'[Amount] < 0 ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Spending
+
+	measure 'Unmapped Share' = DIVIDE ( COALESCE ( CALCULATE ( SUMX ( 'Fact Payment', ABS ( 'Fact Payment'[Amount] ) ), KEEPFILTERS ( 'Function'[Function] = "unmapped" ) ), 0 ), SUMX ( 'Fact Payment', ABS ( 'Fact Payment'[Amount] ) ) )
+		formatString: 0.0%
+		displayFolder: Spending
+
+	measure 'Spending per Resident' = IF ( HASONEVALUE ( City[City] ), DIVIDE ( [Spending], MAX ( City[Population] ) ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Spending
+
+	measure 'Vendor Spending' = CALCULATE ( [Spending], KEEPFILTERS ( 'Fact Payment'[Vendor Spend] = 1 ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Vendors
+
+	measure Payees = CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[Vendor Key] ), KEEPFILTERS ( 'Fact Payment'[Vendor Spend] = 1 ) )
+		formatString: #,0
+		displayFolder: Vendors
+
+	measure 'Top 10 Payee Share' = VAR Top10 = TOPN ( 10, VALUES ( Vendor[Vendor Key] ), [Vendor Spending], DESC ) RETURN DIVIDE ( SUMX ( Top10, [Vendor Spending] ), [Vendor Spending] )
+		formatString: 0.0%
+		displayFolder: Vendors
+
+	measure 'Top 100 Payee Share' = VAR Top100 = TOPN ( 100, VALUES ( Vendor[Vendor Key] ), [Vendor Spending], DESC ) RETURN DIVIDE ( SUMX ( Top100, [Vendor Spending] ), [Vendor Spending] )
+		formatString: 0.0%
+		displayFolder: Vendors
+
+	measure 'Cities Paying' = CALCULATE ( DISTINCTCOUNT ( 'Fact Payment'[City] ), KEEPFILTERS ( 'Fact Payment'[Vendor Spend] = 1 ) )
+		formatString: #,0
+		displayFolder: Vendors
+
+	measure 'Multi-City Vendors' = CALCULATE ( [Payees], KEEPFILTERS ( Vendor[Cities Paid] >= 3 ) )
+		formatString: #,0
+		displayFolder: Vendors
+
+	measure 'Multi-City Vendor Spending' = CALCULATE ( [Vendor Spending], KEEPFILTERS ( Vendor[Cities Paid] >= 3 ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Vendors
+
+	measure 'Multi-City Vendor Share' = DIVIDE ( [Multi-City Vendor Spending], [Vendor Spending] )
+		formatString: 0.0%
+		displayFolder: Vendors
+
+	measure 'Spending Prior FY' = VAR FY = MAX ( 'Fiscal Year'[Fiscal Year] ) RETURN IF ( HASONEVALUE ( 'Fiscal Year'[Fiscal Year] ), CALCULATE ( [Spending], REMOVEFILTERS ( 'Fiscal Year' ), 'Fiscal Year'[Fiscal Year] = FY - 1 ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Spending YoY %' = DIVIDE ( [Spending] - [Spending Prior FY], [Spending Prior FY] )
+		formatString: 0.0%
+		displayFolder: Time
+
+	measure Attribution = "Payments joined from nine cities' open checkbook datasets (Chicago, Los Angeles, San Francisco, Austin, Dallas, Kansas City, Cincinnati, Atlanta, Boston) by our data factory. Population: Census Bureau Vintage 2024."
+		formatString: @
+		displayFolder: About
+
+	column City
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'Fiscal Year'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Fiscal Year
+
+	column 'Payment Date'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Payment Date
+
+	column Amount
+		isAvailableInMdx: false
+		dataType: decimal
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: Amount
+
+	column 'Vendor Key'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Vendor Key
+
+	column 'Department Key'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Department Key
+
+	column Function
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Function
+
+	column 'Vendor Spend'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Vendor Spend
+
+	partition 'Fact Payment' = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(SpendingFiles{[Name = "payments.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"city", "City"}, {"fiscal_year", "Fiscal Year"}, {"payment_date", "Payment Date"}, {"amount", "Amount"}, {"vendor_key", "Vendor Key"}, {"department_key", "Department Key"}, {"function", "Function"}, {"vendor_spend", "Vendor Spend"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"City", type text}, {"Fiscal Year", Int64.Type}, {"Payment Date", type date}, {"Amount", Currency.Type}, {"Vendor Key", Int64.Type}, {"Department Key", Int64.Type}, {"Function", type text}, {"Vendor Spend", Int64.Type}})
+				in
+					Typed

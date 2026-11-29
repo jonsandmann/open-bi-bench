@@ -1,0 +1,120 @@
+{
+ "id": "cms-hospital-quality-15-n",
+ "model": "cms-hospital-quality",
+ "split": "dev",
+ "question": "In New England, how many hospitals per state have a hip and knee replacement complication score?",
+ "format": "Rows of state_code, scored_hospitals.",
+ "columns": [
+  "state_code",
+  "scored_hospitals"
+ ],
+ "column_types": [
+  "text",
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Hospitals with a numeric COMP_HIP_KNEE score ('Not Available' is no score), by the hospital's state",
+   "sql": "SELECT h.state_code, count(DISTINCT r.facility_id) AS scored_hospitals FROM fact_measure_result r JOIN hospital h USING (facility_id) WHERE r.measure_id = 'COMP_HIP_KNEE' AND r.score IS NOT NULL AND h.state_code IN ('CT', 'MA', 'ME', 'NH', 'RI', 'VT') GROUP BY 1",
+   "rows": [
+    [
+     "RI",
+     6
+    ],
+    [
+     "MA",
+     45
+    ],
+    [
+     "NH",
+     10
+    ],
+    [
+     "CT",
+     14
+    ],
+    [
+     "ME",
+     9
+    ],
+    [
+     "VT",
+     5
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Every hospital with a hip/knee result row, scored or 'Not Available' (wrong: 'Not Available' is no score)",
+   "sql": "SELECT h.state_code, count(DISTINCT r.facility_id) FROM fact_measure_result r JOIN hospital h USING (facility_id) WHERE r.measure_id = 'COMP_HIP_KNEE' AND h.state_code IN ('CT', 'MA', 'ME', 'NH', 'RI', 'VT') GROUP BY 1",
+   "rows": [
+    [
+     "RI",
+     11
+    ],
+    [
+     "MA",
+     65
+    ],
+    [
+     "NH",
+     26
+    ],
+    [
+     "CT",
+     28
+    ],
+    [
+     "ME",
+     32
+    ],
+    [
+     "VT",
+     15
+    ]
+   ]
+  },
+  {
+   "reading": "Every hospital in the state, whatever the measure (wrong: ignores the measure)",
+   "sql": "SELECT state_code, count(*) FROM hospital WHERE state_code IN ('CT', 'MA', 'ME', 'NH', 'RI', 'VT') GROUP BY 1",
+   "rows": [
+    [
+     "ME",
+     36
+    ],
+    [
+     "CT",
+     36
+    ],
+    [
+     "VT",
+     17
+    ],
+    [
+     "MA",
+     85
+    ],
+    [
+     "NH",
+     27
+    ],
+    [
+     "RI",
+     13
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter",
+  "group-by",
+  "distinct-count",
+  "blank-vs-zero"
+ ],
+ "tier": 4,
+ "notes": "Count of distinct hospitals with a COMP_HIP_KNEE result whose score is a number, by the hospital's state; six rows. Every hospital in the complications file has a row for every measure, scored or 'Not Available' (NULL here), so counting rows or hospitals with a result gives the full roster instead (CT 28, MA 65, ...). Data: CMS catalog release 2026-11-12 (Hospital General Information and Complications and Deaths - Hospital). Same answer as cms-hospital-quality-07-n, worded differently.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

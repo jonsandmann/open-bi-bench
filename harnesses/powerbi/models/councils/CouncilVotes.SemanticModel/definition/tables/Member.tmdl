@@ -1,0 +1,27 @@
+table Member
+
+	column 'Member Key'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: Member Key
+
+	column Member
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Member
+
+	column 'Member City'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Member City
+
+	partition Member = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(CouncilFiles{[Name = "members.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"member_key", "Member Key"}, {"person_name", "Member"}, {"city", "Member City"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Member Key", type text}, {"Member", type text}, {"Member City", type text}})
+				in
+					Typed

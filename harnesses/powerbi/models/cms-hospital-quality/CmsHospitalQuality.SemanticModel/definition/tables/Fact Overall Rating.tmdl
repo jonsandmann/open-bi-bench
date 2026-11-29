@@ -1,0 +1,197 @@
+table 'Fact Overall Rating'
+
+	measure 'Latest release date' = MAX ( 'Fact Overall Rating'[Release Date] )
+		formatString: yyyy-mm-dd
+		displayFolder: Audit
+
+	measure 'Hospitals rated' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE (
+					COUNTROWS ( 'Fact Overall Rating' ),
+					'Fact Overall Rating'[Release Date] = Release,
+					KEEPFILTERS ( NOT ISBLANK ( 'Fact Overall Rating'[Overall Rating] ) )
+				)
+		formatString: #,0
+		displayFolder: Stars
+
+	measure 'Average stars' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE ( AVERAGE ( 'Fact Overall Rating'[Overall Rating] ), 'Fact Overall Rating'[Release Date] = Release )
+		formatString: 0.00
+		displayFolder: Stars
+
+	measure 'Five star hospitals' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE ( COUNTROWS ( 'Fact Overall Rating' ), 'Fact Overall Rating'[Release Date] = Release, KEEPFILTERS ( 'Fact Overall Rating'[Overall Rating] = 5 ) )
+		formatString: #,0
+		displayFolder: Stars
+
+	measure 'One star hospitals' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE ( COUNTROWS ( 'Fact Overall Rating' ), 'Fact Overall Rating'[Release Date] = Release, KEEPFILTERS ( 'Fact Overall Rating'[Overall Rating] = 1 ) )
+		formatString: #,0
+		displayFolder: Stars
+
+	measure 'Five star share' = DIVIDE ( [Five star hospitals], [Hospitals rated] )
+		formatString: 0.0%
+		displayFolder: Stars
+
+	measure 'One star share' = DIVIDE ( [One star hospitals], [Hospitals rated] )
+		formatString: 0.0%
+		displayFolder: Stars
+
+	measure 'Mortality measures worse' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE ( SUM ( 'Fact Overall Rating'[Mortality Worse Count] ), 'Fact Overall Rating'[Release Date] = Release )
+		formatString: #,0
+		displayFolder: Stars
+
+	measure 'Safety measures worse' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE ( SUM ( 'Fact Overall Rating'[Safety Worse Count] ), 'Fact Overall Rating'[Release Date] = Release )
+		formatString: #,0
+		displayFolder: Stars
+
+	measure 'Readmission measures worse' =
+			VAR Release = [Latest release date]
+			RETURN
+				CALCULATE ( SUM ( 'Fact Overall Rating'[Readmission Worse Count] ), 'Fact Overall Rating'[Release Date] = Release )
+		formatString: #,0
+		displayFolder: Stars
+
+	column 'Facility ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Facility ID
+
+	column 'Release Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Release Date
+
+	column 'Overall Rating'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Overall Rating
+
+	column 'Mortality Measures Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Mortality Measures Count
+
+	column 'Mortality Better Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Mortality Better Count
+
+	column 'Mortality No Different Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Mortality No Different Count
+
+	column 'Mortality Worse Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Mortality Worse Count
+
+	column 'Safety Measures Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Safety Measures Count
+
+	column 'Safety Better Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Safety Better Count
+
+	column 'Safety No Different Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Safety No Different Count
+
+	column 'Safety Worse Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Safety Worse Count
+
+	column 'Readmission Measures Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Readmission Measures Count
+
+	column 'Readmission Better Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Readmission Better Count
+
+	column 'Readmission No Different Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Readmission No Different Count
+
+	column 'Readmission Worse Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Readmission Worse Count
+
+	partition 'Fact Overall Rating' = m
+		mode: import
+		source =
+			let
+				Source = GeneralInformation,
+				Keep = Table.SelectColumns(Source, {"Facility ID", "Release Date", "Hospital overall rating", "Count of Facility MORT Measures", "Count of MORT Measures Better", "Count of MORT Measures No Different", "Count of MORT Measures Worse", "Count of Facility Safety Measures", "Count of Safety Measures Better", "Count of Safety Measures No Different", "Count of Safety Measures Worse", "Count of Facility READM Measures", "Count of READM Measures Better", "Count of READM Measures No Different", "Count of READM Measures Worse"}),
+				Renamed = Table.RenameColumns(Keep, {{"Hospital overall rating", "Overall Rating"}, {"Count of Facility MORT Measures", "Mortality Measures Count"}, {"Count of MORT Measures Better", "Mortality Better Count"}, {"Count of MORT Measures No Different", "Mortality No Different Count"}, {"Count of MORT Measures Worse", "Mortality Worse Count"}, {"Count of Facility Safety Measures", "Safety Measures Count"}, {"Count of Safety Measures Better", "Safety Better Count"}, {"Count of Safety Measures No Different", "Safety No Different Count"}, {"Count of Safety Measures Worse", "Safety Worse Count"}, {"Count of Facility READM Measures", "Readmission Measures Count"}, {"Count of READM Measures Better", "Readmission Better Count"}, {"Count of READM Measures No Different", "Readmission No Different Count"}, {"Count of READM Measures Worse", "Readmission Worse Count"}}),
+				// "Not Available" becomes null before typing, never zero.
+				ToNumber = (t) => try Number.FromText(t, "en-US") otherwise null,
+				Converted = Table.TransformColumns(Renamed, List.Transform({"Overall Rating", "Mortality Measures Count", "Mortality Better Count", "Mortality No Different Count", "Mortality Worse Count", "Safety Measures Count", "Safety Better Count", "Safety No Different Count", "Safety Worse Count", "Readmission Measures Count", "Readmission Better Count", "Readmission No Different Count", "Readmission Worse Count"}, (c) => {c, ToNumber})),
+				Typed = Table.TransformColumnTypes(Converted, {{"Facility ID", type text}} & List.Transform({"Overall Rating", "Mortality Measures Count", "Mortality Better Count", "Mortality No Different Count", "Mortality Worse Count", "Safety Measures Count", "Safety Better Count", "Safety No Different Count", "Safety Worse Count", "Readmission Measures Count", "Readmission Better Count", "Readmission No Different Count", "Readmission Worse Count"}, (c) => {c, Int64.Type}))
+			in
+				Typed

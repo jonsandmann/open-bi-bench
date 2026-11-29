@@ -1,0 +1,809 @@
+# CMS Hospital Quality as an Open Semantic Interchange (Apache Ossie) model. Views: views.sql.
+version: 0.3.0.dev0
+name: cms_hospital_quality
+description: 'US hospital quality from CMS Care Compare (catalog release 2026-11-12): each hospital''s overall star rating
+  and the per-group counts behind it, and its results on the 20 complications and deaths measures with CMS''s comparison to
+  the national rate. Star schema: two facts (measure results, overall rating), the Hospital and Quality Measure dimensions,
+  and two calendars (performance window end, catalog release).'
+ai_context:
+  instructions: '''Not Available'' scores, denominators and ratings are NULL, never zero. compared_to_national ''Not Available''
+    is not ''no different''. Scores are on different scales per measure: average a score within one measure only. Every measure
+    is lower-is-better.'
+datasets:
+- name: fact_measure_result
+  source: fact_measure_result
+  primary_key:
+  - facility_id
+  - measure_id
+  - start_date
+  - end_date
+  - release_date
+  description: 'Fact table: CMS Complications and Deaths - Hospital (dataset ynj2-r877). Grain: one row per facility x measure
+    x performance window x catalog release; the November 2026 release has 95,740 rows (4,787 facilities x 20 measures). Start
+    Date and End Date are the performance window CMS measured, not the day the file was posted; Release Date is the catalog
+    release. "Not Available" scores and estimates load as blank, never zero. Every column is hidden; analysis goes through
+    the measures and the Hospital, Quality Measure, Performance Date and Release Date dimensions.'
+  fields:
+  - name: facility_id
+    expression:
+      sql: facility_id
+    datatype: String
+    description: CMS Certification Number of the hospital. Foreign key to Hospital[Facility ID].
+  - name: measure_id
+    expression:
+      sql: measure_id
+    datatype: String
+    description: CMS measure identifier. Foreign key to 'Quality Measure'[Measure ID].
+  - name: start_date
+    expression:
+      sql: start_date
+    datatype: Date
+    description: First day of the performance window CMS measured (for example 2022-07-01). Inactive relationship to 'Performance
+      Date'[Date]; used by Results by window start.
+    dimension:
+      is_time: true
+  - name: end_date
+    expression:
+      sql: end_date
+    datatype: Date
+    description: Last day of the performance window CMS measured (for example 2025-06-30). Active relationship to 'Performance
+      Date'[Date].
+    dimension:
+      is_time: true
+  - name: release_date
+    expression:
+      sql: release_date
+    datatype: Date
+    description: Catalog release the row was published in, read from the dataset's metastore entry at refresh (2026-11-12
+      for this release). Active relationship to 'Release Date'[Date]; the result measures read only the latest release in
+      context.
+    dimension:
+      is_time: true
+  - name: score
+    expression:
+      sql: score
+    datatype: Decimal
+    description: Hospital's risk-standardized result for the measure (a rate; PSI 90 is a ratio near 1). Lower is better.
+      Blank where CMS published "Not Available". Read through Average score or Denominator weighted score.
+  - name: denominator
+    expression:
+      sql: denominator
+    datatype: Integer
+    description: Eligible cases behind the score. Blank where CMS published "Not Available", or "Not Applicable" (PSI 90).
+  - name: lower_estimate
+    expression:
+      sql: lower_estimate
+    datatype: Decimal
+    description: Lower bound of CMS's interval estimate for the score. Blank where not published.
+  - name: higher_estimate
+    expression:
+      sql: higher_estimate
+    datatype: Decimal
+    description: Upper bound of CMS's interval estimate for the score. Blank where not published.
+  - name: compared_to_national
+    expression:
+      sql: compared_to_national
+    datatype: String
+    description: 'CMS''s comparison with the national figure: Better/No Different/Worse Than the National Rate (or Value,
+      for PSI 90), Number of Cases Too Small, or Not Available. Read through the Comparison measures; never treat Not Available
+      as no different.'
+  - name: footnote
+    expression:
+      sql: footnote
+    datatype: String
+    description: CMS footnote code(s) for the row, for example 1 or 5 (see the CMS hospital data dictionary); blank when none.
+- name: fact_overall_rating
+  source: fact_overall_rating
+  primary_key:
+  - facility_id
+  - release_date
+  description: 'Fact table: the CMS hospital overall star rating and the per-group measure counts behind it, from Hospital
+    General Information (dataset xubh-q36u). Grain: one row per facility x catalog release; the November 2026 release has
+    5,435 rows, including hospitals with no Complications and Deaths rows. A separate fact because stars have no performance
+    window. Patient-experience and timely-care groups are left out (mostly empty in this release). Every column is hidden;
+    analysis goes through the Stars measures.'
+  fields:
+  - name: facility_id
+    expression:
+      sql: facility_id
+    datatype: String
+    description: CMS Certification Number of the hospital. Foreign key to Hospital[Facility ID].
+  - name: release_date
+    expression:
+      sql: release_date
+    datatype: Date
+    description: Catalog release the rating was published in, read from the dataset's metastore entry at refresh (2026-11-12
+      for this release). Active relationship to 'Release Date'[Date]; not related to 'Performance Date' (stars have no performance
+      window).
+    dimension:
+      is_time: true
+  - name: overall_rating
+    expression:
+      sql: overall_rating
+    datatype: Integer
+    description: CMS hospital overall star rating, 1 to 5. Blank where CMS published "Not Available" (too few measures, or
+      a hospital type CMS does not rate). Read through the Stars measures.
+  - name: mortality_measures_count
+    expression:
+      sql: mortality_measures_count
+    datatype: Integer
+    description: 'Count of mortality (death-rate) measures CMS scored for the hospital in its overall star rating, as CMS
+      publishes it in Hospital General Information. Blank where CMS published Not Available. Already a per-hospital count:
+      sum it across hospitals in one release only.'
+  - name: mortality_better_count
+    expression:
+      sql: mortality_better_count
+    datatype: Integer
+    description: 'Count of mortality (death-rate) measures CMS rates better than national, as CMS publishes it in Hospital
+      General Information. Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals
+      in one release only.'
+  - name: mortality_no_different_count
+    expression:
+      sql: mortality_no_different_count
+    datatype: Integer
+    description: 'Count of mortality (death-rate) measures CMS rates no different from national, as CMS publishes it in Hospital
+      General Information. Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals
+      in one release only.'
+  - name: mortality_worse_count
+    expression:
+      sql: mortality_worse_count
+    datatype: Integer
+    description: 'Count of mortality (death-rate) measures CMS rates worse than national, as CMS publishes it in Hospital
+      General Information. Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals
+      in one release only.'
+  - name: safety_measures_count
+    expression:
+      sql: safety_measures_count
+    datatype: Integer
+    description: 'Count of safety measures CMS scored for the hospital in its overall star rating, as CMS publishes it in
+      Hospital General Information. Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals
+      in one release only.'
+  - name: safety_better_count
+    expression:
+      sql: safety_better_count
+    datatype: Integer
+    description: 'Count of safety measures CMS rates better than national, as CMS publishes it in Hospital General Information.
+      Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals in one release only.'
+  - name: safety_no_different_count
+    expression:
+      sql: safety_no_different_count
+    datatype: Integer
+    description: 'Count of safety measures CMS rates no different from national, as CMS publishes it in Hospital General Information.
+      Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals in one release only.'
+  - name: safety_worse_count
+    expression:
+      sql: safety_worse_count
+    datatype: Integer
+    description: 'Count of safety measures CMS rates worse than national, as CMS publishes it in Hospital General Information.
+      Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals in one release only.'
+  - name: readmission_measures_count
+    expression:
+      sql: readmission_measures_count
+    datatype: Integer
+    description: 'Count of readmission measures CMS scored for the hospital in its overall star rating, as CMS publishes it
+      in Hospital General Information. Blank where CMS published Not Available. Already a per-hospital count: sum it across
+      hospitals in one release only.'
+  - name: readmission_better_count
+    expression:
+      sql: readmission_better_count
+    datatype: Integer
+    description: 'Count of readmission measures CMS rates better than national, as CMS publishes it in Hospital General Information.
+      Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals in one release only.'
+  - name: readmission_no_different_count
+    expression:
+      sql: readmission_no_different_count
+    datatype: Integer
+    description: 'Count of readmission measures CMS rates no different from national, as CMS publishes it in Hospital General
+      Information. Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals in one release
+      only.'
+  - name: readmission_worse_count
+    expression:
+      sql: readmission_worse_count
+    datatype: Integer
+    description: 'Count of readmission measures CMS rates worse than national, as CMS publishes it in Hospital General Information.
+      Blank where CMS published Not Available. Already a per-hospital count: sum it across hospitals in one release only.'
+- name: hospital
+  source: hospital
+  primary_key:
+  - facility_id
+  description: 'Hospital dimension, one row per facility in CMS Hospital General Information for the current catalog release
+    (all hospital types: acute care, critical access, psychiatric, VA, children''s, DoD, cancer, long-term, rural emergency).
+    Address and telephone are the hospital''s published Care Compare contact fields, not patient data; they are hidden, so
+    keep them off visuals that do not need them. State is folded in (no separate State table).'
+  fields:
+  - name: facility_id
+    expression:
+      sql: facility_id
+    datatype: String
+    description: Six-character CMS Certification Number (CCN) of the facility, text with leading zeros kept (for example 010001).
+      Primary key.
+  - name: facility_name
+    expression:
+      sql: facility_name
+    datatype: String
+    description: Facility name as CMS publishes it (upper case).
+  - name: hospital_type
+    expression:
+      sql: hospital_type
+    datatype: String
+    description: 'CMS hospital type: Acute Care Hospitals, Critical Access Hospitals, Psychiatric, Acute Care - Veterans Administration,
+      Childrens, Rural Emergency Hospital, Acute Care - Department of Defense, Dedicated Cancer Care, Long-term.'
+  - name: hospital_ownership
+    expression:
+      sql: hospital_ownership
+    datatype: String
+    description: Ownership as CMS publishes it, for example Voluntary non-profit - Private or Government - Hospital District
+      or Authority.
+  - name: emergency_services
+    expression:
+      sql: emergency_services
+    datatype: String
+    description: 'Whether the hospital provides emergency services: Yes or No.'
+  - name: birthing_friendly
+    expression:
+      sql: birthing_friendly
+    datatype: String
+    description: Y when the hospital meets CMS's criteria for the birthing-friendly designation; blank otherwise (blank is
+      not "No data", it means the criteria are not met or not reported).
+  - name: address
+    expression:
+      sql: address
+    datatype: String
+    description: 'Published street address of the facility. Hidden: keep off reports unless a visual needs it.'
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: City or town of the facility.
+  - name: zip_code
+    expression:
+      sql: zip_code
+    datatype: String
+    description: Five-digit ZIP code, text with leading zeros kept.
+  - name: county
+    expression:
+      sql: county
+    datatype: String
+    description: County or parish of the facility.
+  - name: telephone
+    expression:
+      sql: telephone
+    datatype: String
+    description: 'Published main telephone number of the facility. Hidden: keep off reports unless a visual needs it.'
+  - name: state_code
+    expression:
+      sql: state_code
+    datatype: String
+    description: Two-letter USPS code of the state or territory (50 states, DC, PR, GU, VI, AS, MP).
+  - name: state_name
+    expression:
+      sql: state_name
+    datatype: String
+    description: Name of the state or territory, for example California or Puerto Rico.
+- name: quality_measure
+  source: quality_measure
+  primary_key:
+  - measure_id
+  description: The CMS quality measures in the Complications and Deaths file, one row per Measure ID (20 in the November 2026
+    release), built from the distinct measure rows of the source rather than typed by hand. Every measure here is lower-is-better.
+    Scores are on different scales (death rates near 12 per 100, PSI 90 near 1), so average a score within one measure only.
+  fields:
+  - name: measure_id
+    expression:
+      sql: measure_id
+    datatype: String
+    description: CMS measure identifier, for example MORT_30_AMI or PSI_90. Primary key.
+  - name: measure_name
+    expression:
+      sql: measure_name
+    datatype: String
+    description: CMS measure name, for example Death rate for heart attack patients. Sorted by Measure Sort.
+  - name: family
+    expression:
+      sql: family
+    datatype: String
+    description: 'Measure family: Mortality (MORT_30_* and the hybrid hospital-wide mortality rate Hybrid_HWM), Surgical complication
+      (COMP_HIP_KNEE, ISCMR) or Patient safety (PSI_*). Sorted in that order.'
+  - name: family_sort
+    expression:
+      sql: family_sort
+    datatype: Integer
+    description: 'Sort key for Family: 1 Mortality, 2 Surgical complication, 3 Patient safety.'
+  - name: measure_sort
+    expression:
+      sql: measure_sort
+    datatype: Integer
+    description: 'Sort key for Measure ID and Measure Name: family first, then Measure ID in text order within the family.'
+- name: performance_date
+  source: performance_date
+  primary_key:
+  - date
+  description: 'Performance-window calendar, one row per day from CalendarStart (1 January 2022) to CalendarEnd (31 December
+    of the current year). Marked as a date table. Filters ''Fact Measure Result'' by the END of the performance window CMS
+    measured (active) or its start (inactive, used by Results by window start). It does not filter the star ratings, which
+    have no window: slice those with ''Release Date''.'
+  fields:
+  - name: date
+    expression:
+      sql: date
+    datatype: Date
+    description: Calendar date. Primary key, related to the end date (active) and start date (inactive) of 'Fact Measure Result'.
+    dimension:
+      is_time: true
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: Calendar year, for example 2026.
+    dimension:
+      is_time: true
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4. Sorted by Quarter Number.
+    dimension:
+      is_time: true
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+    dimension:
+      is_time: true
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2026 Q3. Sorted by Year Quarter Number.
+    dimension:
+      is_time: true
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for Year Quarter: year times 10 plus quarter, for example 20263.'
+    dimension:
+      is_time: true
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December. Sorted by Month Number.
+    dimension:
+      is_time: true
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec. Sorted by Month Number.
+    dimension:
+      is_time: true
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+    dimension:
+      is_time: true
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM, for example 2026-08. Sorted by Year Month Sort.
+    dimension:
+      is_time: true
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for Year Month: year times 100 plus month, for example 202608.'
+    dimension:
+      is_time: true
+  - name: month_start
+    expression:
+      sql: month_start
+    datatype: Date
+    description: First day of the month.
+    dimension:
+      is_time: true
+- name: release_date
+  source: release_date
+  primary_key:
+  - date
+  description: 'Catalog-release calendar, one row per day from CalendarStart to CalendarEnd. Marked as a date table. Filters
+    both facts by the catalog release CMS posted the data in: ''Fact Overall Rating'' (the star ratings) and ''Fact Measure
+    Result''. Use it for "which release" questions; use ''Performance Date'' for "which measurement period".'
+  fields:
+  - name: date
+    expression:
+      sql: date
+    datatype: Date
+    description: Calendar date. Primary key, related to the release date of 'Fact Overall Rating' and of 'Fact Measure Result'.
+    dimension:
+      is_time: true
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: Calendar year, for example 2026.
+    dimension:
+      is_time: true
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4. Sorted by Quarter Number.
+    dimension:
+      is_time: true
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+    dimension:
+      is_time: true
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2026 Q3. Sorted by Year Quarter Number.
+    dimension:
+      is_time: true
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for Year Quarter: year times 10 plus quarter, for example 20263.'
+    dimension:
+      is_time: true
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December. Sorted by Month Number.
+    dimension:
+      is_time: true
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec. Sorted by Month Number.
+    dimension:
+      is_time: true
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+    dimension:
+      is_time: true
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM, for example 2026-08. Sorted by Year Month Sort.
+    dimension:
+      is_time: true
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for Year Month: year times 100 plus month, for example 202608.'
+    dimension:
+      is_time: true
+  - name: month_start
+    expression:
+      sql: month_start
+    datatype: Date
+    description: First day of the month.
+    dimension:
+      is_time: true
+relationships:
+- name: fact_measure_result_to_hospital
+  from: fact_measure_result
+  to: hospital
+  from_columns:
+  - facility_id
+  to_columns:
+  - facility_id
+- name: fact_measure_result_to_quality_measure
+  from: fact_measure_result
+  to: quality_measure
+  from_columns:
+  - measure_id
+  to_columns:
+  - measure_id
+- name: fact_measure_result_to_performance_date
+  from: fact_measure_result
+  to: performance_date
+  from_columns:
+  - end_date
+  to_columns:
+  - date
+- name: fact_measure_result_to_release_date
+  from: fact_measure_result
+  to: release_date
+  from_columns:
+  - release_date
+  to_columns:
+  - date
+- name: fact_overall_rating_to_hospital
+  from: fact_overall_rating
+  to: hospital
+  from_columns:
+  - facility_id
+  to_columns:
+  - facility_id
+- name: fact_overall_rating_to_release_date
+  from: fact_overall_rating
+  to: release_date
+  from_columns:
+  - release_date
+  to_columns:
+  - date
+metrics:
+- name: latest_result_release
+  expression:
+    sql: MAX(fact_measure_result.release_date)
+  datatype: Date
+  description: Latest catalog release in the filter context among measure results. Every result measure reads only this release,
+    so a hospital is never counted twice when a second release with overlapping performance windows is loaded (the same rule
+    the star measures follow).
+- name: results
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id), 0)
+  datatype: Integer
+  description: 'Measure result rows in the latest catalog release in context: one per hospital and measure, whether or not
+    CMS published a score. Rows, not hospitals. OSI note (semi-additive): the original keeps only the latest catalog release
+    inside the current filters, because each release is a full snapshot and summing releases would count a hospital once per
+    release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without a subquery. This
+    metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s figures; with
+    several releases loaded, filter to one release_date first.'
+- name: hospitals_with_a_result
+  expression:
+    sql: NULLIF(COUNT(DISTINCT fact_measure_result.facility_id), 0)
+  datatype: Integer
+  description: 'Distinct hospitals with at least one measure result row (scored or not) in the latest catalog release in context.
+    Unlike Hospitals, this follows Performance Date, Release Date and Quality Measure filters. OSI note (semi-additive): the
+    original keeps only the latest catalog release inside the current filters, because each release is a full snapshot and
+    summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest
+    release of its own rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12),
+    so it gives the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: reported_scores
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.score IS NOT NULL), 0)
+  datatype: Integer
+  description: 'Measure result rows that carry a published (numeric) score, latest release in context. CMS''s "Not Available"
+    is blank and not counted. OSI note (semi-additive): the original keeps only the latest catalog release inside the current
+    filters, because each release is a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026
+    aggregate can''t pin itself to the latest release of its own rows without a subquery. This metric reads every release
+    in scope: the data holds one release (2026-11-12), so it gives the original''s figures; with several releases loaded,
+    filter to one release_date first.'
+- name: average_score
+  expression:
+    sql: AVG(fact_measure_result.score)
+  datatype: Decimal
+  description: 'Unweighted mean of published scores in the latest catalog release in context, each hospital counting once.
+    Blank unless exactly one quality measure is in scope, because CMS measures are on different scales (a death rate near
+    12 against PSI 90 near 1). "Not Available" scores are ignored, not counted as zero. OSI note: the original returns blank
+    unless exactly one quality measure is in scope; OSI has no such guard, so filter to one measure_id before using it. OSI
+    note (semi-additive): the original keeps only the latest catalog release inside the current filters, because each release
+    is a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin
+    itself to the latest release of its own rows without a subquery. This metric reads every release in scope: the data holds
+    one release (2026-11-12), so it gives the original''s figures; with several releases loaded, filter to one release_date
+    first.'
+- name: denominator_weighted_score
+  expression:
+    sql: SUM(fact_measure_result.score * fact_measure_result.denominator) FILTER (WHERE fact_measure_result.score IS NOT NULL
+      AND fact_measure_result.denominator IS NOT NULL) / NULLIF(SUM(fact_measure_result.denominator) FILTER (WHERE fact_measure_result.score
+      IS NOT NULL AND fact_measure_result.denominator IS NOT NULL), 0)
+  datatype: Decimal
+  description: 'Mean score weighted by each hospital''s denominator (eligible cases), over rows that have both a score and
+    a denominator, latest catalog release in context. Blank unless exactly one quality measure is in scope. PSI 90 has no
+    denominator (CMS: Not Applicable), so it is blank there. OSI note: the original returns blank unless exactly one quality
+    measure is in scope; OSI has no such guard, so filter to one measure_id before using it. OSI note (semi-additive): the
+    original keeps only the latest catalog release inside the current filters, because each release is a full snapshot and
+    summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest
+    release of its own rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12),
+    so it gives the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: total_denominator
+  expression:
+    sql: SUM(fact_measure_result.denominator)
+  datatype: Integer
+  description: 'Sum of denominators (eligible cases) in the latest catalog release in context. Blank where CMS published Not
+    Available or Not Applicable. OSI note (semi-additive): the original keeps only the latest catalog release inside the current
+    filters, because each release is a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026
+    aggregate can''t pin itself to the latest release of its own rows without a subquery. This metric reads every release
+    in scope: the data holds one release (2026-11-12), so it gives the original''s figures; with several releases loaded,
+    filter to one release_date first.'
+- name: better_than_national
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national IN ('Better
+      Than the National Rate', 'Better Than the National Value')), 0)
+  datatype: Integer
+  description: 'Results CMS rates better than the national rate or value (both wordings in the file). OSI note (semi-additive):
+    the original keeps only the latest catalog release inside the current filters, because each release is a full snapshot
+    and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest
+    release of its own rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12),
+    so it gives the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: worse_than_national
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national IN ('Worse Than
+      the National Rate', 'Worse Than the National Value')), 0)
+  datatype: Integer
+  description: 'Results CMS rates worse than the national rate or value (both wordings in the file). OSI note (semi-additive):
+    the original keeps only the latest catalog release inside the current filters, because each release is a full snapshot
+    and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest
+    release of its own rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12),
+    so it gives the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: no_different_than_national
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national IN ('No Different
+      Than the National Rate', 'No Different Than the National Value')), 0)
+  datatype: Integer
+  description: 'Results CMS rates no different from the national rate or value (both wordings in the file). OSI note (semi-additive):
+    the original keeps only the latest catalog release inside the current filters, because each release is a full snapshot
+    and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest
+    release of its own rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12),
+    so it gives the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: too_small_to_compare
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national = 'Number of
+      Cases Too Small'), 0)
+  datatype: Integer
+  description: 'Results CMS did not compare because the hospital had too few cases ("Number of Cases Too Small"). OSI note
+    (semi-additive): the original keeps only the latest catalog release inside the current filters, because each release is
+    a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin
+    itself to the latest release of its own rows without a subquery. This metric reads every release in scope: the data holds
+    one release (2026-11-12), so it gives the original''s figures; with several releases loaded, filter to one release_date
+    first.'
+- name: not_available_to_compare
+  expression:
+    sql: NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national = 'Not Available'),
+      0)
+  datatype: Integer
+  description: 'Results with no comparison ("Not Available"). Every MORT_30_* death-rate row is Not Available here even when
+    a score is published, so this is not "same as national" and not "worse". OSI note (semi-additive): the original keeps
+    only the latest catalog release inside the current filters, because each release is a full snapshot and summing releases
+    would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own
+    rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12), so it gives
+    the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: share_worse
+  expression:
+    sql: CAST(NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national IN ('Worse
+      Than the National Rate', 'Worse Than the National Value')), 0) AS DECIMAL) / NULLIF(COUNT(fact_measure_result.facility_id)
+      FILTER (WHERE (fact_measure_result.compared_to_national IN ('Better Than the National Rate', 'Better Than the National
+      Value') OR fact_measure_result.compared_to_national IN ('No Different Than the National Rate', 'No Different Than the
+      National Value') OR fact_measure_result.compared_to_national IN ('Worse Than the National Rate', 'Worse Than the National
+      Value'))), 0)
+  datatype: Decimal
+  description: 'Share of compared results that CMS rates worse than national: worse / (better + no different + worse). Not
+    Available and too-small results are left out of both sides. OSI note (semi-additive): the original keeps only the latest
+    catalog release inside the current filters, because each release is a full snapshot and summing releases would count a
+    hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without
+    a subquery. This metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s
+    figures; with several releases loaded, filter to one release_date first.'
+- name: share_better
+  expression:
+    sql: CAST(NULLIF(COUNT(fact_measure_result.facility_id) FILTER (WHERE fact_measure_result.compared_to_national IN ('Better
+      Than the National Rate', 'Better Than the National Value')), 0) AS DECIMAL) / NULLIF(COUNT(fact_measure_result.facility_id)
+      FILTER (WHERE (fact_measure_result.compared_to_national IN ('Better Than the National Rate', 'Better Than the National
+      Value') OR fact_measure_result.compared_to_national IN ('No Different Than the National Rate', 'No Different Than the
+      National Value') OR fact_measure_result.compared_to_national IN ('Worse Than the National Rate', 'Worse Than the National
+      Value'))), 0)
+  datatype: Decimal
+  description: 'Share of compared results that CMS rates better than national: better / (better + no different + worse). OSI
+    note (semi-additive): the original keeps only the latest catalog release inside the current filters, because each release
+    is a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin
+    itself to the latest release of its own rows without a subquery. This metric reads every release in scope: the data holds
+    one release (2026-11-12), so it gives the original''s figures; with several releases loaded, filter to one release_date
+    first.'
+- name: latest_release_date
+  expression:
+    sql: MAX(fact_overall_rating.release_date)
+  datatype: Date
+  description: Latest catalog release date in the filter context. The star measures read only this release, so hospitals are
+    never counted twice when more releases are loaded.
+- name: hospitals_rated
+  expression:
+    sql: NULLIF(COUNT(fact_overall_rating.overall_rating), 0)
+  datatype: Integer
+  description: 'Hospitals with a CMS overall star rating (1 to 5) in the latest release in context. "Not Available" ratings
+    are not counted. OSI note (semi-additive): the original keeps only the latest catalog release inside the current filters,
+    because each release is a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026
+    aggregate can''t pin itself to the latest release of its own rows without a subquery. This metric reads every release
+    in scope: the data holds one release (2026-11-12), so it gives the original''s figures; with several releases loaded,
+    filter to one release_date first.'
+- name: average_stars
+  expression:
+    sql: AVG(fact_overall_rating.overall_rating)
+  datatype: Decimal
+  description: 'Mean CMS overall star rating (1 to 5) of rated hospitals in the latest release in context, unweighted. OSI
+    note (semi-additive): the original keeps only the latest catalog release inside the current filters, because each release
+    is a full snapshot and summing releases would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin
+    itself to the latest release of its own rows without a subquery. This metric reads every release in scope: the data holds
+    one release (2026-11-12), so it gives the original''s figures; with several releases loaded, filter to one release_date
+    first.'
+- name: five_star_hospitals
+  expression:
+    sql: NULLIF(COUNT(fact_overall_rating.facility_id) FILTER (WHERE fact_overall_rating.overall_rating = 5), 0)
+  datatype: Integer
+  description: 'Rated hospitals with five stars in the latest release in context. OSI note (semi-additive): the original keeps
+    only the latest catalog release inside the current filters, because each release is a full snapshot and summing releases
+    would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own
+    rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12), so it gives
+    the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: one_star_hospitals
+  expression:
+    sql: NULLIF(COUNT(fact_overall_rating.facility_id) FILTER (WHERE fact_overall_rating.overall_rating = 1), 0)
+  datatype: Integer
+  description: 'Rated hospitals with one star in the latest release in context. OSI note (semi-additive): the original keeps
+    only the latest catalog release inside the current filters, because each release is a full snapshot and summing releases
+    would count a hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own
+    rows without a subquery. This metric reads every release in scope: the data holds one release (2026-11-12), so it gives
+    the original''s figures; with several releases loaded, filter to one release_date first.'
+- name: five_star_share
+  expression:
+    sql: CAST(NULLIF(COUNT(fact_overall_rating.facility_id) FILTER (WHERE fact_overall_rating.overall_rating = 5), 0) AS DECIMAL)
+      / NULLIF(COUNT(fact_overall_rating.overall_rating), 0)
+  datatype: Decimal
+  description: 'Share of rated hospitals that have five stars. OSI note (semi-additive): the original keeps only the latest
+    catalog release inside the current filters, because each release is a full snapshot and summing releases would count a
+    hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without
+    a subquery. This metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s
+    figures; with several releases loaded, filter to one release_date first.'
+- name: one_star_share
+  expression:
+    sql: CAST(NULLIF(COUNT(fact_overall_rating.facility_id) FILTER (WHERE fact_overall_rating.overall_rating = 1), 0) AS DECIMAL)
+      / NULLIF(COUNT(fact_overall_rating.overall_rating), 0)
+  datatype: Decimal
+  description: 'Share of rated hospitals that have one star. OSI note (semi-additive): the original keeps only the latest
+    catalog release inside the current filters, because each release is a full snapshot and summing releases would count a
+    hospital once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without
+    a subquery. This metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s
+    figures; with several releases loaded, filter to one release_date first.'
+- name: mortality_measures_worse
+  expression:
+    sql: SUM(fact_overall_rating.mortality_worse_count)
+  datatype: Integer
+  description: 'Sum of CMS''s per-hospital counts of mortality measures rated worse than national, in the latest release in
+    context (the counts behind the overall star rating). OSI note (semi-additive): the original keeps only the latest catalog
+    release inside the current filters, because each release is a full snapshot and summing releases would count a hospital
+    once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without a subquery.
+    This metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s figures;
+    with several releases loaded, filter to one release_date first.'
+- name: safety_measures_worse
+  expression:
+    sql: SUM(fact_overall_rating.safety_worse_count)
+  datatype: Integer
+  description: 'Sum of CMS''s per-hospital counts of safety measures rated worse than national, in the latest release in context
+    (the counts behind the overall star rating). OSI note (semi-additive): the original keeps only the latest catalog release
+    inside the current filters, because each release is a full snapshot and summing releases would count a hospital once per
+    release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without a subquery. This
+    metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s figures; with
+    several releases loaded, filter to one release_date first.'
+- name: readmission_measures_worse
+  expression:
+    sql: SUM(fact_overall_rating.readmission_worse_count)
+  datatype: Integer
+  description: 'Sum of CMS''s per-hospital counts of readmission measures rated worse than national, in the latest release
+    in context (the counts behind the overall star rating). OSI note (semi-additive): the original keeps only the latest catalog
+    release inside the current filters, because each release is a full snapshot and summing releases would count a hospital
+    once per release; one OSSIE_SQL_2026 aggregate can''t pin itself to the latest release of its own rows without a subquery.
+    This metric reads every release in scope: the data holds one release (2026-11-12), so it gives the original''s figures;
+    with several releases loaded, filter to one release_date first.'
+- name: hospitals
+  expression:
+    sql: NULLIF(COUNT(hospital.facility_id), 0)
+  datatype: Integer
+  description: 'Hospitals in the Hospital table that match the Hospital filters (type, state, ownership...), whatever their
+    rating or reporting. A count of the dimension: Performance Date, Release Date and Quality Measure slicers do not change
+    it, because every relationship filters from dimension to fact. For hospitals that reported in a period or on a measure
+    use Hospitals with a result; for rated hospitals use Hospitals rated.'
+- name: birthing_friendly_hospitals
+  expression:
+    sql: NULLIF(COUNT(hospital.facility_id) FILTER (WHERE hospital.birthing_friendly = 'Y'), 0)
+  datatype: Integer
+  description: 'Hospitals that meet CMS''s birthing-friendly designation criteria (Birthing Friendly = "Y"). A count of the
+    dimension, like Hospitals: date and measure slicers do not change it.'

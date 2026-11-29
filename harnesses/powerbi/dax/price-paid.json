@@ -1,0 +1,54 @@
+{
+ "price-paid-02-n": {
+  "gold_dax": "EVALUATE\nTOPN ( 5,\n    SUMMARIZECOLUMNS ( Location[County], TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ), \"sales\", [Sales], \"median_price\", [Median price] ),\n    [sales], DESC )\nORDER BY [sales] DESC",
+  "readings": {
+   "Standard (category A) sales only, top five by count": "EVALUATE\nTOPN ( 5,\n    SUMMARIZECOLUMNS ( Location[County], TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ), \"sales\", [Sales], \"median_price\", [Median price] ),\n    [sales], DESC )\nORDER BY [sales] DESC",
+   "All sales (standard plus additional price paid), top five by count": "DEFINE\n    MEASURE 'Fact Sale'[All sales] = CALCULATE ( COUNTROWS ( 'Fact Sale' ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All median] = CALCULATE ( MEDIAN ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All total] = CALCULATE ( SUM ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\nEVALUATE\nTOPN ( 5,\n    SUMMARIZECOLUMNS ( Location[County], TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ), \"sales\", [All sales], \"median_price\", [All median] ),\n    [sales], DESC )\nORDER BY [sales] DESC"
+  }
+ },
+ "price-paid-02": {
+  "gold_dax": "EVALUATE\nTOPN ( 5,\n    SUMMARIZECOLUMNS ( Location[County], TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ), \"sales\", [Sales], \"median_price\", [Median price] ),\n    [sales], DESC )\nORDER BY [sales] DESC",
+  "readings": {
+   "Standard (category A) sales only, top five by count": "EVALUATE\nTOPN ( 5,\n    SUMMARIZECOLUMNS ( Location[County], TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ), \"sales\", [Sales], \"median_price\", [Median price] ),\n    [sales], DESC )\nORDER BY [sales] DESC"
+  }
+ },
+ "price-paid-04-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"median_price_sep_2026\", [Median price],\n    \"median_price_aug_2026\", [Median price prior month],\n    \"change\", [Median price change]\n)",
+  "readings": {
+   "Standard (category A) sales only, by property type with standard sales": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"median_price_sep_2026\", [Median price],\n    \"median_price_aug_2026\", [Median price prior month],\n    \"change\", [Median price change]\n)",
+   "All sales (standard plus additional price paid), so 'Other' appears": "DEFINE\n    MEASURE 'Fact Sale'[All sales] = CALCULATE ( COUNTROWS ( 'Fact Sale' ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All median] = CALCULATE ( MEDIAN ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All total] = CALCULATE ( SUM ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\nEVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"median_price_sep_2026\", [All median],\n    \"median_price_aug_2026\", CALCULATE ( [All median], DATEADD ( 'Date'[Date], -1, MONTH ) ),\n    \"change\",\n        VAR a = [All median]\n        VAR b = CALCULATE ( [All median], DATEADD ( 'Date'[Date], -1, MONTH ) )\n        RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), a - b )\n)"
+  }
+ },
+ "price-paid-04": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"median_price_sep_2026\", [Median price],\n    \"median_price_aug_2026\", [Median price prior month],\n    \"change\", [Median price change]\n)",
+  "readings": {
+   "Standard (category A) sales only, by property type with standard sales": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"median_price_sep_2026\", [Median price],\n    \"median_price_aug_2026\", [Median price prior month],\n    \"change\", [Median price change]\n)"
+  }
+ },
+ "price-paid-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)",
+  "readings": {
+   "Standard (category A) sales only, types with standard sales, share of Kent": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)",
+   "All sales (standard plus additional price paid), so 'Other' appears, share of Kent": "DEFINE\n    MEASURE 'Fact Sale'[All sales] = CALCULATE ( COUNTROWS ( 'Fact Sale' ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All median] = CALCULATE ( MEDIAN ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All total] = CALCULATE ( SUM ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\nEVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [All sales],\n    \"share_of_kent\", DIVIDE ( [All sales], CALCULATE ( [All sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)"
+  }
+ },
+ "price-paid-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)",
+  "readings": {
+   "Standard (category A) sales only, types with standard sales, share of Kent": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)"
+  }
+ },
+ "price-paid-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)",
+  "readings": {
+   "Standard (category A) sales only, types with standard sales, share of Kent": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)",
+   "All sales (standard plus additional price paid), so 'Other' appears, share of Kent": "DEFINE\n    MEASURE 'Fact Sale'[All sales] = CALCULATE ( COUNTROWS ( 'Fact Sale' ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All median] = CALCULATE ( MEDIAN ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\n    MEASURE 'Fact Sale'[All total] = CALCULATE ( SUM ( 'Fact Sale'[Price GBP] ), KEEPFILTERS ( 'Record Status'[Record Status] <> \"Deleted\" ) )\nEVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [All sales],\n    \"share_of_kent\", DIVIDE ( [All sales], CALCULATE ( [All sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)"
+  }
+ },
+ "price-paid-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)",
+  "readings": {
+   "Standard (category A) sales only, types with standard sales, share of Kent": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Property Type'[Property Type],\n    TREATAS ( { \"KENT\" }, Location[County] ),\n    TREATAS ( { \"2026-09\" }, 'Date'[Year Month] ),\n    \"sales\", [Sales],\n    \"share_of_kent\", DIVIDE ( [Sales], CALCULATE ( [Sales], REMOVEFILTERS ( 'Property Type' ) ) )\n)"
+  }
+ }
+}

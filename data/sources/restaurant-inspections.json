@@ -1,0 +1,11 @@
+{
+ "hf_repo": "jonsandmann/restaurant-inspections",
+ "revision": "4f9c665ce7d858a95c8b80e9ba8bcc4dcf59d12b",
+ "license": "Open Database License (ODbL) 1.0 for the joined database (Marin County's input is ODbL); each input keeps its own terms, listed in the dataset card (Chicago's rows carry the City of Chicago disclaimer, Toronto's need attribution under the Open Government Licence – Toronto)",
+ "license_url": "https://huggingface.co/datasets/jonsandmann/restaurant-inspections",
+ "files": [
+  {"path": "data/inspections.parquet", "sha256": "00ff866e9500e186636bf9e7bd81fee1f4be5702546b6d5f14b51cb37b2b6cd3", "size": 8771085},
+  {"path": "data/violations.parquet", "sha256": "98a9bc8aed1146c404d818f80b2dc47b425c83df4139420a74a67b65679af98d", "size": 8532378},
+  {"path": "data/establishments.parquet", "sha256": "63b2b2e04fcf96485a01156fb57988c4307829c83d670da2151f90f02f7d8939", "size": 6530483}
+ ]
+}

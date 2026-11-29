@@ -1,0 +1,32 @@
+{
+ "id": "census-retail-01",
+ "model": "census-retail",
+ "split": "dev",
+ "question": "What were total U.S. retail and food services sales, not seasonally adjusted, for calendar year 2024, in millions of dollars?",
+ "format": "Answer column: sales_millions.",
+ "columns": [
+  "sales_millions"
+ ],
+ "column_types": [
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Calendar 2024, not seasonally adjusted, the thirteen additive lines (= the published retail and food services total)",
+   "sql": "SELECT SUM(f.sales_usd) / 1000000 AS sales_millions FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE f.include_in_total AND d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'",
+   "rows": [
+    [
+     8090899.0
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Data: the Census Bureau's Monthly Retail Trade workbook (mrtssales92-present.xlsx, the 17 Nov 2026 release: January 1992 to September 2026, September 2026 preliminary), read cell by cell: 42,534 kind x month x adjustment cells, 64 kinds of business, 417 months. Census prints millions of dollars; the tables hold dollars. The kind lines nest (441 holds 4411, which holds 44111) and include totals, so adding every line counts sales several times: the thirteen three-digit lines 441-448, 451-454 and 722 add up to the published retail and food services total with nothing left over. Answer: the twelve 2024 months of the thirteen additive lines, not seasonally adjusted (equal to the published total line).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

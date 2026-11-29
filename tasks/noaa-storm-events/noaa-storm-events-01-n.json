@@ -1,0 +1,62 @@
+{
+ "id": "noaa-storm-events-01-n",
+ "model": "noaa-storm-events",
+ "split": "dev",
+ "question": "How many hail events were there in 2024?",
+ "format": "One number: events (a count of storm events).",
+ "columns": [
+  "events"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Events of type Hail that began in 2024",
+   "sql": "SELECT count(*) AS events FROM fact_event WHERE event_type = 'Hail' AND year(begin_date) = 2024",
+   "rows": [
+    [
+     8941
+    ]
+   ]
+  },
+  {
+   "reading": "Hail over land and water: Hail plus Marine Hail events that began in 2024",
+   "sql": "SELECT count(*) AS events FROM fact_event WHERE event_type IN ('Hail', 'Marine Hail') AND year(begin_date) = 2024",
+   "rows": [
+    [
+     8963
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Storm episodes (storm systems) with hail instead of events (wrong: the question counts events)",
+   "sql": "SELECT count(DISTINCT episode_id) AS events FROM fact_event WHERE event_type = 'Hail' AND year(begin_date) = 2024",
+   "rows": [
+    [
+     1816
+    ]
+   ]
+  },
+  {
+   "reading": "Hail events that began in 2025 (wrong year)",
+   "sql": "SELECT count(*) AS events FROM fact_event WHERE event_type = 'Hail' AND year(begin_date) = 2025",
+   "rows": [
+    [
+     9238
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter",
+  "lookup"
+ ],
+ "tier": 1,
+ "notes": "Data: NOAA Storm Events details and fatalities files for data years 2024 and 2025, vintage c20261119 (143,307 events, 2,074 fatality rows). An event is one county or zone segment of a storm (one event id); its year is the year of the day it began (BEGIN_YEARMONTH + BEGIN_DAY). Two readings are accepted: Hail alone, or Hail plus Marine Hail (hail over water).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

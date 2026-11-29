@@ -1,0 +1,32 @@
+{
+ "id": "city-finances-01",
+ "model": "city-finances",
+ "split": "dev",
+ "question": "Taking every city on its latest audited report, what is the combined total net position in dollars? Leave out Charlotte, NC. Chicago has no net-position figure, so it is not in the total.",
+ "format": "One number: net_position (dollars).",
+ "columns": [
+  "net_position"
+ ],
+ "column_types": [
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Sum of total net position over each city's latest fiscal year, Charlotte, NC left out",
+   "sql": "SELECT sum(f.value_usd) FROM fact_figure f JOIN city c USING (city_key) WHERE f.figure_id = 'np_total' AND f.year_position = 'Latest' AND c.city <> 'Charlotte, NC'",
+   "rows": [
+    [
+     271052400000.0
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Data: the public city-finances release (Hugging Face jonsandmann/city-finances, 4,285 rows, 61 cities). Values are whole dollars (USD millions x 1,000,000, rounded). A city's Latest year is its newest fiscal year in the data; Prior is that same report's comparative column. Fiscal year = the calendar year the fiscal year ends in. Net position is a stock: only the latest year counts. Charlotte is left out by name (the question was written when its figures were loaded 1,000x too small; the public data has them fixed). Chicago has rows but no np_total. Differs from the original audited figure because the public release drops Everett WA, Indianapolis and Omaha (their reports came from MSRB EMMA, whose terms forbid redistribution) and adds ten 'next 20' cities (run 5).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

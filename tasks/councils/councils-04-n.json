@@ -1,0 +1,93 @@
+{
+ "id": "councils-04-n",
+ "model": "councils",
+ "split": "dev",
+ "question": "How many no votes did Denver's council cast each month from January to May 2026, with a running total for the year?",
+ "format": "Columns, in order: year_month, no_votes, no_votes_ytd. Months as YYYY-MM, in month order.",
+ "columns": [
+  "year_month",
+  "no_votes",
+  "no_votes_ytd"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "count"
+ ],
+ "order_matters": true,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "One no per member per roll call, by meeting month January-May 2026; the running total starts on 1 January 2026",
+   "sql": "WITH m AS (\n  SELECT d.year_month, count(DISTINCT v.vote_key) AS no_votes\n  FROM fact_vote v JOIN vote_value vv USING (vote_value) JOIN date d ON d.date = v.meeting_date\n  WHERE v.city = 'denver' AND vv.vote_group = 'No' AND d.year = 2026 AND d.month_number <= 5\n  GROUP BY d.year_month)\nSELECT year_month, no_votes, sum(no_votes) OVER (ORDER BY year_month) AS no_votes_ytd FROM m ORDER BY year_month",
+   "rows": [
+    [
+     "2026-01",
+     3,
+     3
+    ],
+    [
+     "2026-02",
+     22,
+     25
+    ],
+    [
+     "2026-03",
+     7,
+     32
+    ],
+    [
+     "2026-04",
+     11,
+     43
+    ],
+    [
+     "2026-05",
+     5,
+     48
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Running total from the start of the data, carrying in November-December 2025's Denver no votes (wrong: 'for the year' is calendar 2026)",
+   "sql": "WITH m AS (\n  SELECT d.year_month, d.year, d.month_number, count(DISTINCT v.vote_key) AS no_votes\n  FROM fact_vote v JOIN vote_value vv USING (vote_value) JOIN date d ON d.date = v.meeting_date\n  WHERE v.city = 'denver' AND vv.vote_group = 'No'\n  GROUP BY ALL),\nr AS (SELECT *, sum(no_votes) OVER (ORDER BY year_month) AS running FROM m)\nSELECT year_month, no_votes, running AS no_votes_ytd FROM r WHERE year = 2026 AND month_number <= 5 ORDER BY year_month",
+   "rows": [
+    [
+     "2026-01",
+     3,
+     196
+    ],
+    [
+     "2026-02",
+     22,
+     218
+    ],
+    [
+     "2026-03",
+     7,
+     225
+    ],
+    [
+     "2026-04",
+     11,
+     236
+    ],
+    [
+     "2026-05",
+     5,
+     241
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "ytd",
+  "distinct-count"
+ ],
+ "tier": 3,
+ "notes": "A no vote is a vote value in the No group (Opposed, No, Nay), counted once per member per roll call (distinct vote_key: a block roll call repeats the same vote on every item it covers). Months are by meeting date. The running total resets on 1 January 2026, so December 2025's 191 Denver no votes (and 2 in November) are not carried in. Denver's items stop at 1 June 2026, so the series ends at May.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,64 @@
+{
+ "id": "restaurant-inspections-15-n",
+ "model": "restaurant-inspections",
+ "split": "dev",
+ "question": "How many restaurant inspections came up clean in 2025 in the US and in Canada, and what share of inspections is that?",
+ "format": "One row per country (United States, Canada). Columns, in order: country, inspections_with_no_violation (a count of inspections), share (a fraction 0..1: 0.05 = 5%).",
+ "columns": [
+  "country",
+  "inspections_with_no_violation",
+  "share"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Inspections with violation data only (Austin publishes a score, no violations, so it is left out), count and share",
+   "sql": "SELECT j.country,\n  count(*) FILTER (WHERE coalesce(f.violation_count, 0) = 0) AS inspections_with_no_violation,\n  (count(*) FILTER (WHERE coalesce(f.violation_count, 0) = 0))::DOUBLE / count(*) AS share\nFROM fact_inspection f JOIN date d ON d.date = f.inspection_date\nJOIN jurisdiction j USING (jurisdiction_key)\nWHERE d.year = 2025 AND j.publishes_violations\nGROUP BY 1",
+   "rows": [
+    [
+     "United States",
+     42460,
+     0.31331631222420636
+    ],
+    [
+     "Canada",
+     14985,
+     0.5352932771308138
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Austin's placeholder 0 counted as clean (wrong: Austin publishes no violations)",
+   "sql": "SELECT j.country,\n  count(*) FILTER (WHERE coalesce(f.violation_count, 0) = 0) AS inspections_with_no_violation,\n  (count(*) FILTER (WHERE coalesce(f.violation_count, 0) = 0))::DOUBLE / count(*) AS share\nFROM fact_inspection f JOIN date d ON d.date = f.inspection_date\nJOIN jurisdiction j USING (jurisdiction_key)\nWHERE d.year = 2025\nGROUP BY 1",
+   "rows": [
+    [
+     "United States",
+     49574,
+     0.34756576364350217
+    ],
+    [
+     "Canada",
+     14985,
+     0.5352932771308138
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "blank-vs-zero",
+  "filter",
+  "group-by",
+  "ratio"
+ ],
+ "tier": 4,
+ "notes": "Calendar 2025, all inspection types. Austin publishes a score only: its inspections carry a violation count of 0 as a placeholder and have no violation rows, so they are unknown, not clean, and are left out of both the count and the denominator (jurisdiction.publishes_violations). Elsewhere a violation count of 0 is the same as having no violation rows. Toronto is Canada; the other nine are the United States. The answer should say Austin was left out and why. Twin of restaurant-inspections-07-n in other words.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

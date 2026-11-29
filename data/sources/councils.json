@@ -1,0 +1,12 @@
+{
+    "hf_repo": "jonsandmann/council-votes",
+    "revision": "93f3880bf2113aeff67776620fc858a82b3e26ce",
+    "license": "Public meeting records of the cities of Seattle, Bellevue, Oakland, Boston, Madison, Denver, Phoenix and San José (published through Legistar), with no licence attached by the cities or Granicus; credit each city's clerk. The compilation and derived columns (decided, topic, money_usd, the item_votes table) are CC0 1.0.",
+    "license_url": "https://huggingface.co/datasets/jonsandmann/council-votes/blob/93f3880bf2113aeff67776620fc858a82b3e26ce/LICENSE.md",
+    "files": [
+        {"path": "data/meetings.parquet", "sha256": "1df891f3dd923d52bdea05e0d18ef9a417e9654ba45d39c9047e8ccfafc09902", "size": 12044},
+        {"path": "data/items.parquet", "sha256": "caedcf2b365d16f50b7bf82aab46aefb60319c32dac1909a04f3108f1ec73693", "size": 552077},
+        {"path": "data/votes.parquet", "sha256": "195335247fdc37fd78223cfd448eae40af47ec7fcec1263fbcaf2eeda552d029", "size": 36037},
+        {"path": "data/item_votes.parquet", "sha256": "a94f89553511a7f70a9b8342d807bb97f8e3804aa57f2d6122353c257db16f11", "size": 10919}
+    ]
+}

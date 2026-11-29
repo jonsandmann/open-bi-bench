@@ -1,0 +1,194 @@
+table 'Fact Retail Sales'
+
+	measure Revenue = SUM ( 'Fact Retail Sales'[Revenue Amount USD] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Sales
+
+	measure 'Sales kWh' = SUM ( 'Fact Retail Sales'[Sales Amount kWh] )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure 'Sales MWh' = DIVIDE ( [Sales kWh], 1000 )
+		formatString: #,0.0
+		displayFolder: Sales
+
+	measure Customers =
+			VAR LastMonth = MAX ( 'Fact Retail Sales'[Date] )
+			RETURN
+				CALCULATE ( SUM ( 'Fact Retail Sales'[Customer Count] ), 'Date'[Date] = LastMonth )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure 'Price cents per kWh' = DIVIDE ( [Revenue], [Sales kWh] ) * 100
+		formatString: 0.00
+		displayFolder: Price
+
+	measure 'Average customers' =
+			AVERAGEX ( VALUES ( 'Fact Retail Sales'[Date] ), CALCULATE ( SUM ( 'Fact Retail Sales'[Customer Count] ) ) )
+		formatString: #,0
+		displayFolder: Sales
+
+	measure 'Revenue per customer' = DIVIDE ( [Revenue], [Average customers] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Price
+
+	measure 'Sales per customer kWh' = DIVIDE ( [Sales kWh], [Average customers] )
+		formatString: #,0.0
+		displayFolder: Price
+
+	measure 'Share of US sales' = DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( State ) ) )
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Share of state sales' = DIVIDE ( [Sales kWh], CALCULATE ( [Sales kWh], ALL ( Sector ) ) )
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Sales YTD kWh' = IF ( MIN ( 'Date'[Date] ) <= [Last Data Date], TOTALYTD ( [Sales kWh], 'Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Revenue YTD' = IF ( MIN ( 'Date'[Date] ) <= [Last Data Date], TOTALYTD ( [Revenue], 'Date'[Date] ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Sales prior year kWh' =
+			VAR LastDay = EOMONTH ( [Last Data Date], 0 )
+			RETURN
+				CALCULATE ( [Sales kWh], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Revenue prior year' =
+			VAR LastDay = EOMONTH ( [Last Data Date], 0 )
+			RETURN
+				CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time
+
+	measure 'Price prior year cents per kWh' =
+			VAR LastDay = EOMONTH ( [Last Data Date], 0 )
+			RETURN
+				CALCULATE ( [Price cents per kWh], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: 0.00
+		displayFolder: Time
+
+	measure 'Sales YoY %' = IF ( NOT ISBLANK ( [Sales kWh] ), DIVIDE ( [Sales kWh] - [Sales prior year kWh], [Sales prior year kWh] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Revenue YoY %' = IF ( NOT ISBLANK ( [Revenue] ), DIVIDE ( [Revenue] - [Revenue prior year], [Revenue prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	measure 'Price YoY cents' =
+			IF (
+				NOT ISBLANK ( [Price cents per kWh] ) && NOT ISBLANK ( [Price prior year cents per kWh] ),
+				[Price cents per kWh] - [Price prior year cents per kWh]
+			)
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Time
+
+	measure 'Sales latest month kWh' =
+			VAR LastMonth = MAX ( 'Fact Retail Sales'[Date] )
+			RETURN
+				CALCULATE ( [Sales kWh], 'Date'[Date] = LastMonth )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Months in scope' = DISTINCTCOUNT ( 'Fact Retail Sales'[Date] )
+		formatString: 0
+		displayFolder: Audit
+
+	measure 'Preliminary months' = CALCULATE ( DISTINCTCOUNT ( 'Fact Retail Sales'[Date] ), KEEPFILTERS ( 'Fact Retail Sales'[Data Status] = "Preliminary" ) )
+		formatString: 0
+		displayFolder: Audit
+
+	measure 'Last Data Date' = CALCULATE ( MAX ( 'Fact Retail Sales'[Date] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Audit
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'State Code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: State Code
+
+	column Sector
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column 'Data Status'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Data Status
+
+	column 'Revenue Amount USD'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0;(\$#,0);\$#,0
+		summarizeBy: none
+		sourceColumn: Revenue Amount USD
+
+	column 'Sales Amount kWh'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Sales Amount kWh
+
+	column 'Customer Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: Customer Count
+
+	partition 'Fact Retail Sales' = m
+		mode: import
+		source =
+			let
+				Source = Excel.Workbook(Web.Contents(EiaBaseUrl, [RelativePath = "xls/sales_revenue.xlsx"]), null, true),
+				// Monthly-States only: the other sheets (territories, year-to-date, US) are aggregates and would double-count.
+				Sheet = Source{[Item = "Monthly-States", Kind = "Sheet"]}[Data],
+				// Rows 1 to 3 are the sector banner, the metric banner and the units; data starts on row 4.
+				Body = Table.Skip(Sheet, 3),
+				Cols = Table.ColumnNames(Body),
+				// The notes row at the bottom has text in the year column.
+				DataRows = Table.SelectRows(Body, each Record.Field(_, Cols{0}) is number),
+				// Each sector is four columns (revenue, sales, customers, price) starting at this zero-based position.
+				// The price column is skipped (recomputed by the measures); Total (positions 20 to 23) is not loaded.
+				Sectors = {{"Residential", 4}, {"Commercial", 8}, {"Industrial", 12}, {"Transportation", 16}},
+				OneSector = (s as list) as table =>
+					let
+						Picked = Table.SelectColumns(DataRows, {Cols{0}, Cols{1}, Cols{2}, Cols{3}, Cols{s{1}}, Cols{s{1} + 1}, Cols{s{1} + 2}}),
+						Named = Table.RenameColumns(
+							Picked,
+							List.Zip({Table.ColumnNames(Picked), {"Year", "Month", "State Code", "Data Status", "Revenue Thousand", "Sales MWh", "Customer Count"}})
+						),
+						Tagged = Table.AddColumn(Named, "Sector", each s{0}, type text)
+					in
+						Tagged,
+				Stacked = Table.Combine(List.Transform(Sectors, OneSector)),
+				Dated = Table.AddColumn(Stacked, "Date", each #date([Year], [Month], 1), type date),
+				Revenue = Table.AddColumn(Dated, "Revenue Amount USD", each [Revenue Thousand] * 1000, Currency.Type),
+				Sales = Table.AddColumn(Revenue, "Sales Amount kWh", each [Sales MWh] * 1000, Currency.Type),
+				Kept = Table.SelectColumns(Sales, {"Date", "State Code", "Sector", "Data Status", "Revenue Amount USD", "Sales Amount kWh", "Customer Count"}),
+				Typed = Table.TransformColumnTypes(Kept, {{"State Code", type text}, {"Data Status", type text}, {"Customer Count", Int64.Type}})
+			in
+				Typed

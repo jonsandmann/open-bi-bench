@@ -1,0 +1,204 @@
+table 'Fact Inspection'
+
+	measure Inspections = COUNTROWS ( 'Fact Inspection' )
+		formatString: #,0
+		displayFolder: Inspections
+
+	measure 'Inspections with violation data' = CALCULATE ( [Inspections], KEEPFILTERS ( Jurisdiction[Publishes Violations] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Inspections
+
+	measure 'Establishments inspected' = DISTINCTCOUNT ( 'Fact Inspection'[Establishment Key] )
+		formatString: #,0
+		displayFolder: Inspections
+
+	measure 'Inspections per establishment' = DIVIDE ( [Inspections], [Establishments inspected] )
+		formatString: 0.00
+		displayFolder: Inspections
+
+	measure 'Follow-up share' = DIVIDE ( COALESCE ( CALCULATE ( [Inspections], KEEPFILTERS ( 'Visit Kind'[Visit Kind Key] = 2 ) ), 0 ), [Inspections] )
+		formatString: 0.0%
+		displayFolder: Inspections
+
+	measure 'Share with no violation' = DIVIDE ( COALESCE ( CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ), 0 ), [Inspections with violation data] )
+		formatString: 0.0%
+		displayFolder: Findings
+
+	measure 'Average burden score' = AVERAGE ( 'Fact Inspection'[Burden Score] )
+		formatString: 0.0
+		displayFolder: Findings
+
+	measure 'Inspections with 3+ criticals' = CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Critical Band'[Critical Band Key] = 3 ) )
+		formatString: #,0
+		displayFolder: Findings
+
+	measure 'Share with 3+ criticals' = DIVIDE ( COALESCE ( [Inspections with 3+ criticals], 0 ), [Inspections with violation data] )
+		formatString: 0.0%
+		displayFolder: Findings
+
+	measure 'Inspections with a verdict' = CALCULATE ( [Inspections], KEEPFILTERS ( NOT ISBLANK ( Outcome[Tier] ) ) )
+		formatString: #,0
+		displayFolder: Outcomes
+
+	measure 'Re-inspection rate at 3+ criticals' =
+			VAR AtThree = CALCULATE ( [Inspections with a verdict], KEEPFILTERS ( 'Critical Band'[Critical Band Key] = 3 ) )
+			VAR Acted = CALCULATE ( [Inspections with a verdict], KEEPFILTERS ( 'Critical Band'[Critical Band Key] = 3 ), KEEPFILTERS ( Outcome[Tier] >= 2 ) )
+			RETURN
+				DIVIDE ( COALESCE ( Acted, 0 ), AtThree )
+		formatString: 0.0%
+		displayFolder: Outcomes
+
+	measure Closures = CALCULATE ( [Inspections], KEEPFILTERS ( Outcome[Closed] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Outcomes
+
+	measure 'Closure rate' = DIVIDE ( COALESCE ( [Closures], 0 ), [Inspections with a verdict] )
+		formatString: 0.0%
+		displayFolder: Outcomes
+
+	measure 'Closure rate at 3+ criticals' =
+			DIVIDE (
+				COALESCE ( CALCULATE ( [Closures], KEEPFILTERS ( 'Critical Band'[Critical Band Key] = 3 ) ), 0 ),
+				CALCULATE ( [Inspections with a verdict], KEEPFILTERS ( 'Critical Band'[Critical Band Key] = 3 ) )
+			)
+		formatString: 0.0%
+		displayFolder: Outcomes
+
+	measure 'Published outcome' = DIVIDE ( COALESCE ( CALCULATE ( [Inspections with a verdict], KEEPFILTERS ( Outcome[Tier] = 3 ) ), 0 ), [Inspections with a verdict] )
+		formatString: 0.0%
+		displayFolder: Outcomes
+
+	measure 'Last inspection date' = CALCULATE ( MAX ( 'Fact Inspection'[Inspection Date] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Time
+
+	measure 'Inspections prior year' =
+			VAR LastDay = [Last inspection date]
+			RETURN
+				CALCULATE ( [Inspections], SAMEPERIODLASTYEAR ( FILTER ( VALUES ( 'Date'[Date] ), 'Date'[Date] <= LastDay ) ) )
+		formatString: #,0
+		displayFolder: Time
+
+	measure 'Inspections YoY %' = IF ( NOT ISBLANK ( [Inspections] ), DIVIDE ( [Inspections] - [Inspections prior year], [Inspections prior year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time
+
+	column 'Inspection Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Inspection Key
+
+	column 'Establishment Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Establishment Key
+
+	column 'Jurisdiction Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Jurisdiction Key
+
+	column 'Inspection Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Inspection Date
+
+	column 'Inspection Type Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Inspection Type Key
+
+	column 'Outcome Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Outcome Key
+
+	column 'Critical Band Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Critical Band Key
+
+	column 'Visit Kind Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Visit Kind Key
+
+	column 'Days Since Previous Visit'
+		isAvailableInMdx: false
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Days Since Previous Visit
+
+	column 'Violation Count'
+		isAvailableInMdx: false
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Violation Count
+
+	column 'Critical Count'
+		isAvailableInMdx: false
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Critical Count
+
+	column 'Burden Score'
+		isAvailableInMdx: false
+		dataType: decimal
+		isHidden
+		formatString: 0.0
+		summarizeBy: none
+		sourceColumn: Burden Score
+
+	column 'Native Score'
+		isAvailableInMdx: false
+		dataType: decimal
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Native Score
+
+	column 'Native Grade'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Native Grade
+
+	partition 'Fact Inspection' = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(InspectionFiles{[Name = "inspections.parquet"]}[Content]),
+					Kept = Table.SelectColumns(Raw, {"insp_id", "est_id", "source", "date", "type_norm", "result_raw", "tier", "n_violations", "n_critical", "norm_score", "native_score", "native_grade"}),
+					Keyed = Table.TransformColumns(Table.AddColumn(Kept, "Establishment Key", each if [est_id] = null then [source] & ":(unknown)" else [est_id], type text), {{"date", each Date.From(_), type date}}),
+					Visits = Table.Distinct(Table.SelectColumns(Keyed, {"Establishment Key", "date"})),
+					Grouped = Table.Group(Visits, {"Establishment Key"}, {{"t", each let d = List.Sort([date]) in Table.FromColumns({d, {null} & List.RemoveLastN(d, 1)}, type table [date = date, prev_date = nullable date]), type table [date = date, prev_date = nullable date]}}),
+					Previous = Table.ExpandTableColumn(Grouped, "t", {"date", "prev_date"}),
+					Joined = Table.ExpandTableColumn(Table.NestedJoin(Keyed, {"Establishment Key", "date"}, Previous, {"Establishment Key", "date"}, "p", JoinKind.LeftOuter), "p", {"prev_date"}),
+					Days = Table.AddColumn(Joined, "Days Since Previous Visit", each if [prev_date] = null then null else Duration.Days([date] - [prev_date]), Int64.Type),
+					Outcome = Table.AddColumn(Days, "Outcome Key", each [source] & "|" & (if [result_raw] = null then "" else [result_raw]) & "|" & (if [tier] = null then "" else Number.ToText([tier], "0")), type text),
+					Band = Table.AddColumn(Outcome, "Critical Band Key", each List.Min({if [n_critical] = null then 0 else [n_critical], 3}), Int64.Type),
+					Visit = Table.AddColumn(Band, "Visit Kind Key", each if [Days Since Previous Visit] <> null and [Days Since Previous Visit] <= 60 then 2 else 1, Int64.Type),
+					Renamed = Table.RenameColumns(Visit, {{"insp_id", "Inspection Key"}, {"source", "Jurisdiction Key"}, {"date", "Inspection Date"}, {"type_norm", "Inspection Type Key"}, {"n_violations", "Violation Count"}, {"n_critical", "Critical Count"}, {"norm_score", "Burden Score"}, {"native_score", "Native Score"}, {"native_grade", "Native Grade"}}),
+					Final = Table.TransformColumnTypes(Table.SelectColumns(Renamed, {"Inspection Key", "Establishment Key", "Jurisdiction Key", "Inspection Date", "Inspection Type Key", "Outcome Key", "Critical Band Key", "Visit Kind Key", "Days Since Previous Visit", "Violation Count", "Critical Count", "Burden Score", "Native Score", "Native Grade"}), {{"Inspection Key", type text}, {"Jurisdiction Key", type text}, {"Inspection Date", type date}, {"Inspection Type Key", type text}, {"Violation Count", Int64.Type}, {"Critical Count", Int64.Type}, {"Burden Score", Currency.Type}, {"Native Score", Currency.Type}, {"Native Grade", type text}})
+				in
+					Final

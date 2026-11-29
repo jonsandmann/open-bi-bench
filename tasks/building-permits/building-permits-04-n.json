@@ -1,0 +1,98 @@
+{
+ "id": "building-permits-04-n",
+ "model": "building-permits",
+ "split": "dev",
+ "question": "In 2025, which cities issued more than one in ten of their permits the same day the application came in?",
+ "format": "Columns: jurisdiction (as named in the data, e.g. `Seattle, WA`), same_day_share. Fractions as 0..1 (0.05 = 5%).",
+ "columns": [
+  "jurisdiction",
+  "same_day_share"
+ ],
+ "column_types": [
+  "text",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Share of 2025-issued permits with an apply-to-issue span of exactly 0 days, over the permits that have both dates, above 10%",
+   "sql": "SELECT jurisdiction, same_day_share FROM (\n  SELECT f.jurisdiction, count(*) FILTER (WHERE f.days_apply_to_issue = 0) * 1.0 / count(f.days_apply_to_issue) AS same_day_share\n  FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 GROUP BY 1 HAVING count(f.days_apply_to_issue) > 0) WHERE same_day_share > 0.10",
+   "rows": [
+    [
+     "San Francisco, CA",
+     0.5424499431669144
+    ],
+    [
+     "Chicago, IL",
+     0.24844681714588993
+    ],
+    [
+     "Montgomery County, MD",
+     0.12024778331106523
+    ],
+    [
+     "Los Angeles, CA",
+     0.1282711508145034
+    ]
+   ]
+  },
+  {
+   "reading": "The same count over every permit issued in 2025, a permit with no filing date counted as not same-day (Los Angeles falls to about 7.7% and drops out)",
+   "sql": "SELECT jurisdiction, same_day_share FROM (\n  SELECT f.jurisdiction, count(*) FILTER (WHERE f.days_apply_to_issue = 0) * 1.0 / count(*) AS same_day_share\n  FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 GROUP BY 1) WHERE same_day_share > 0.10",
+   "rows": [
+    [
+     "San Francisco, CA",
+     0.5391735106244296
+    ],
+    [
+     "Montgomery County, MD",
+     0.12024778331106523
+    ],
+    [
+     "Chicago, IL",
+     0.24843906093906093
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Counting a permit with no apply-to-issue span as same-day (wrong: Boston publishes no filing dates and would show 100%)",
+   "sql": "SELECT jurisdiction, same_day_share FROM (\n  SELECT f.jurisdiction, count(*) FILTER (WHERE coalesce(f.days_apply_to_issue, 0) = 0) * 1.0 / count(*) AS same_day_share\n  FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 GROUP BY 1) WHERE same_day_share > 0.10",
+   "rows": [
+    [
+     "Montgomery County, MD",
+     0.12024778331106523
+    ],
+    [
+     "Los Angeles, CA",
+     0.47625812969628084
+    ],
+    [
+     "Chicago, IL",
+     0.2484702797202797
+    ],
+    [
+     "Boston, MA",
+     1.0
+    ],
+    [
+     "San Francisco, CA",
+     0.5452135749359058
+    ],
+    [
+     "Seattle, WA",
+     0.15124723713293337
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "measure-filter",
+  "group-by"
+ ],
+ "tier": 2,
+ "notes": "Both readings accepted; leaving permits with no filing date out is the careful choice. A missing span is never a same-day issue. The trap's figures differ from the original audit only by Philadelphia (100% there, from no filing dates), which the public data leaves out.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

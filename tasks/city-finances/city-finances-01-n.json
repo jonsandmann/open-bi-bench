@@ -1,0 +1,61 @@
+{
+ "id": "city-finances-01-n",
+ "model": "city-finances",
+ "split": "dev",
+ "question": "What is the total net position across all our cities with a net-position figure, each on its most recent audited report?",
+ "format": "Answer column: net_position (dollars).",
+ "columns": [
+  "net_position"
+ ],
+ "column_types": [
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Total net position summed over every city on its latest report, Charlotte, NC included",
+   "sql": "SELECT sum(f.value_usd) FROM fact_figure f JOIN city c USING (city_key) WHERE f.figure_id = 'np_total' AND f.year_position = 'Latest'",
+   "rows": [
+    [
+     285561600000.0
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Adding the latest and prior years (wrong: net position is a stock)",
+   "sql": "SELECT sum(value_usd) FROM fact_figure WHERE figure_id = 'np_total'",
+   "rows": [
+    [
+     551183070000.0
+    ]
+   ]
+  },
+  {
+   "reading": "Fiscal 2025 only (wrong: drops the cities whose latest report is FY2024: Bakersfield, Redmond, Stockton)",
+   "sql": "SELECT sum(f.value_usd) FROM fact_figure f WHERE f.figure_id = 'np_total' AND year(f.fiscal_year_end) = 2025",
+   "rows": [
+    [
+     279573100000.0
+    ]
+   ]
+  },
+  {
+   "reading": "Leaving Charlotte, NC out (wrong: nothing in the question excludes it)",
+   "sql": "SELECT sum(f.value_usd) FROM fact_figure f JOIN city c USING (city_key) WHERE f.figure_id = 'np_total' AND f.year_position = 'Latest' AND c.city <> 'Charlotte, NC'",
+   "rows": [
+    [
+     271052400000.0
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Data: the public city-finances release (Hugging Face jonsandmann/city-finances, 4,285 rows, 61 cities). Values are whole dollars (USD millions x 1,000,000, rounded). A city's Latest year is its newest fiscal year in the data; Prior is that same report's comparative column. Fiscal year = the calendar year the fiscal year ends in. 'Most recent report' is each city's Latest year; three cities' latest is FY2024 (Bakersfield, Redmond, Stockton). Chicago has no np_total. Differs from the original audited figure because the public release drops Everett WA, Indianapolis and Omaha (their reports came from MSRB EMMA, whose terms forbid redistribution) and adds ten 'next 20' cities (run 5).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openbibench"
+version = "0.1.0"
+description = "Open BI Bench: a tool-neutral benchmark for answering business questions from semantic models"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["duckdb>=1.1"]
+
+[project.optional-dependencies]
+dev = ["pyyaml", "jsonschema", "sqlglot", "pytest"]
+
+[tool.setuptools]
+packages = ["openbibench"]

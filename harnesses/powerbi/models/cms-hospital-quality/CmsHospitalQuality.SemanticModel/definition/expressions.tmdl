@@ -1,0 +1,33 @@
+expression CmsBaseUrl = "https://data.cms.gov/provider-data/" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+expression CalendarStart = #date(2022, 1, 1) meta [IsParameterQuery = true, Type = "Date", IsParameterQueryRequired = true]
+
+expression CalendarEnd = Date.EndOfYear(Date.From(DateTime.FixedLocalNow()))
+
+expression GeneralInformation =
+		let
+			Raw = Csv.Document(
+				Web.Contents(CmsBaseUrl, [RelativePath = "api/1/datastore/query/xubh-q36u/0/download", Query = [format = "csv"]]),
+				[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+			),
+			Promoted = Table.PromoteHeaders(Raw, [PromoteAllScalars = true]),
+			Meta = Json.Document(Web.Contents(CmsBaseUrl, [RelativePath = "api/1/metastore/schemas/dataset/items/xubh-q36u"])),
+			Released = Date.FromText(Meta[released], [Format = "yyyy-MM-dd", Culture = "en-US"]),
+			WithRelease = Table.AddColumn(Promoted, "Release Date", each Released, type date)
+		in
+			WithRelease
+	annotation PBI_ResultType = Table
+
+expression ComplicationsAndDeaths =
+		let
+			Raw = Csv.Document(
+				Web.Contents(CmsBaseUrl, [RelativePath = "api/1/datastore/query/ynj2-r877/0/download", Query = [format = "csv"]]),
+				[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+			),
+			Promoted = Table.PromoteHeaders(Raw, [PromoteAllScalars = true]),
+			Meta = Json.Document(Web.Contents(CmsBaseUrl, [RelativePath = "api/1/metastore/schemas/dataset/items/ynj2-r877"])),
+			Released = Date.FromText(Meta[released], [Format = "yyyy-MM-dd", Culture = "en-US"]),
+			WithRelease = Table.AddColumn(Promoted, "Release Date", each Released, type date)
+		in
+			WithRelease
+	annotation PBI_ResultType = Table

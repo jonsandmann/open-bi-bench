@@ -1,0 +1,124 @@
+{
+ "id": "census-retail-07-n",
+ "model": "census-retail",
+ "split": "dev",
+ "question": "In 2024, how much did motor vehicle and parts dealers, food and beverage stores, gas stations, general merchandise stores and nonstore retailers each sell, and what share of retail sales was that?",
+ "format": "Answer columns, in order: kind_code (NAICS code: 441, 445, 447, 452, 454), sales_millions (millions of dollars), share_of_retail (a fraction 0..1).",
+ "columns": [
+  "kind_code",
+  "sales_millions",
+  "share_of_retail"
+ ],
+ "column_types": [
+  "text",
+  "amount",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Calendar 2024, not seasonally adjusted; share of retail trade (the 'Retail sales, total' line, restaurants and bars excluded)",
+   "sql": "WITH y AS (SELECT f.* FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'),\nden AS (SELECT SUM(sales_usd) AS t FROM y WHERE kind_key = 'Retail sales, total')\nSELECT f.kind_key AS kind_code, SUM(f.sales_usd) / 1000000 AS sales_millions, SUM(f.sales_usd) / (SELECT t FROM den) AS share_of_retail\nFROM y f WHERE f.kind_key IN ('441', '445', '447', '452', '454') GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "441",
+     1580065.0,
+     0.22233465138586886
+    ],
+    [
+     "445",
+     982151.0,
+     0.13820077034380387
+    ],
+    [
+     "447",
+     641030.0,
+     0.0902008345086332
+    ],
+    [
+     "452",
+     918402.0,
+     0.12923049906306686
+    ],
+    [
+     "454",
+     1288325.0,
+     0.18128323185862574
+    ]
+   ]
+  },
+  {
+   "reading": "The same, share of the headline retail and food services total (restaurants and bars included, as news reports of 'retail sales' use)",
+   "sql": "WITH y AS (SELECT f.* FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'),\nden AS (SELECT SUM(sales_usd) AS t FROM y WHERE kind_key = 'Retail and food services sales, total')\nSELECT f.kind_key AS kind_code, SUM(f.sales_usd) / 1000000 AS sales_millions, SUM(f.sales_usd) / (SELECT t FROM den) AS share_of_retail\nFROM y f WHERE f.kind_key IN ('441', '445', '447', '452', '454') GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "441",
+     1580065.0,
+     0.19528917614717475
+    ],
+    [
+     "445",
+     982151.0,
+     0.12138960083422126
+    ],
+    [
+     "447",
+     641030.0,
+     0.07922852577939732
+    ],
+    [
+     "452",
+     918402.0,
+     0.11351050111983847
+    ],
+    [
+     "454",
+     1288325.0,
+     0.1592313783672247
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Share of the five lines' own total (wrong: the question asks for a share of all retail sales)",
+   "sql": "WITH y AS (SELECT f.* FROM fact_retail_sales f JOIN date d ON d.date = f.date WHERE d.year = 2024 AND f.adjustment = 'Not seasonally adjusted'),\nden AS (SELECT SUM(sales_usd) AS t FROM y WHERE kind_key IN ('441', '445', '447', '452', '454'))\nSELECT f.kind_key AS kind_code, SUM(f.sales_usd) / 1000000 AS sales_millions, SUM(f.sales_usd) / (SELECT t FROM den) AS share_of_retail\nFROM y f WHERE f.kind_key IN ('441', '445', '447', '452', '454') GROUP BY 1 ORDER BY 1",
+   "rows": [
+    [
+     "441",
+     1580065.0,
+     0.29206522842165755
+    ],
+    [
+     "445",
+     982151.0,
+     0.18154452896530168
+    ],
+    [
+     "447",
+     641030.0,
+     0.1184904249984242
+    ],
+    [
+     "452",
+     918402.0,
+     0.16976092117280436
+    ],
+    [
+     "454",
+     1288325.0,
+     0.2381388964418122
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "ratio",
+  "filter",
+  "measure-semantics"
+ ],
+ "tier": 4,
+ "notes": "Data: the Census Bureau's Monthly Retail Trade workbook (mrtssales92-present.xlsx, the 17 Nov 2026 release: January 1992 to September 2026, September 2026 preliminary), read cell by cell: 42,534 kind x month x adjustment cells, 64 kinds of business, 417 months. Census prints millions of dollars; the tables hold dollars. The kind lines nest (441 holds 4411, which holds 44111) and include totals, so adding every line counts sales several times: the thirteen three-digit lines 441-448, 451-454 and 722 add up to the published retail and food services total with nothing left over. Share = the line's twelve 2024 not-adjusted months / the twelve months of the 'Retail sales, total' line (retail trade only: the twelve retail subsector lines, 722 excluded; 7,106,697 million in 2024). The headline retail and food services total as the denominator is also accepted.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

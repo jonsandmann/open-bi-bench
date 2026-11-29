@@ -1,0 +1,191 @@
+{
+ "id": "census-retail-04-n",
+ "model": "census-retail",
+ "split": "dev",
+ "question": "How did restaurant and bar sales compare with a year earlier, month by month through 2025?",
+ "format": "Answer columns, in order: year_month (YYYY-MM), yoy_change (a fraction: 0.05 = 5%).",
+ "columns": [
+  "year_month",
+  "yoy_change"
+ ],
+ "column_types": [
+  "text",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Not seasonally adjusted, each 2025 month vs the same month of 2024 (NAICS 722)",
+   "sql": "WITH a AS (SELECT f.date, f.sales_usd AS v FROM fact_retail_sales f WHERE f.kind_key = '722' AND f.adjustment = 'Not seasonally adjusted')\nSELECT d.year_month, (x.v - p.v) / p.v AS yoy_change\nFROM a x JOIN a p ON p.date = x.date - INTERVAL 1 YEAR JOIN date d ON d.date = x.date\nWHERE d.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "2025-01",
+     0.04977090884223483
+    ],
+    [
+     "2025-02",
+     -0.014389237994873997
+    ],
+    [
+     "2025-03",
+     0.05416479170120551
+    ],
+    [
+     "2025-04",
+     0.05803626042915515
+    ],
+    [
+     "2025-05",
+     0.07318540456743562
+    ],
+    [
+     "2025-06",
+     0.05513435700575816
+    ],
+    [
+     "2025-07",
+     0.060895508023963624
+    ],
+    [
+     "2025-08",
+     0.0641651994449821
+    ],
+    [
+     "2025-09",
+     0.055757981360301405
+    ],
+    [
+     "2025-10",
+     0.053156817965553334
+    ],
+    [
+     "2025-11",
+     0.036465707215581025
+    ],
+    [
+     "2025-12",
+     0.039070559727453755
+    ]
+   ]
+  },
+  {
+   "reading": "Seasonally adjusted, same comparison",
+   "sql": "WITH a AS (SELECT f.date, f.sales_usd AS v FROM fact_retail_sales f WHERE f.kind_key = '722' AND f.adjustment = 'Seasonally adjusted')\nSELECT d.year_month, (x.v - p.v) / p.v AS yoy_change\nFROM a x JOIN a p ON p.date = x.date - INTERVAL 1 YEAR JOIN date d ON d.date = x.date\nWHERE d.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "2025-01",
+     0.039410144623250876
+    ],
+    [
+     "2025-02",
+     0.023470480363318606
+    ],
+    [
+     "2025-03",
+     0.06229252341079126
+    ],
+    [
+     "2025-04",
+     0.06754970160503132
+    ],
+    [
+     "2025-05",
+     0.060276509072953954
+    ],
+    [
+     "2025-06",
+     0.06653417437138166
+    ],
+    [
+     "2025-07",
+     0.05778197702954746
+    ],
+    [
+     "2025-08",
+     0.0651709925911388
+    ],
+    [
+     "2025-09",
+     0.051448152273938105
+    ],
+    [
+     "2025-10",
+     0.04076494214975122
+    ],
+    [
+     "2025-11",
+     0.04615458255052832
+    ],
+    [
+     "2025-12",
+     0.04116037611861835
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Each month against the month before (wrong: the question compares with a year earlier)",
+   "sql": "WITH a AS (SELECT f.date, f.sales_usd AS v FROM fact_retail_sales f WHERE f.kind_key = '722' AND f.adjustment = 'Not seasonally adjusted')\nSELECT d.year_month, (x.v - p.v) / p.v AS yoy_change\nFROM a x JOIN a p ON p.date = x.date - INTERVAL 1 MONTH JOIN date d ON d.date = x.date\nWHERE d.year = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "2025-01",
+     -0.07926873155634462
+    ],
+    [
+     "2025-02",
+     -0.012989551033170909
+    ],
+    [
+     "2025-03",
+     0.1750729305542722
+    ],
+    [
+     "2025-04",
+     -0.02846551336778252
+    ],
+    [
+     "2025-05",
+     0.07258978331753116
+    ],
+    [
+     "2025-06",
+     -0.05183045146824199
+    ],
+    [
+     "2025-07",
+     0.0026376824776024378
+    ],
+    [
+     "2025-08",
+     0.03490270785140835
+    ],
+    [
+     "2025-09",
+     -0.06660749895908663
+    ],
+    [
+     "2025-10",
+     0.03937220467911771
+    ],
+    [
+     "2025-11",
+     -0.04915237008843361
+    ],
+    [
+     "2025-12",
+     0.028863628264975235
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "yoy",
+  "group-by"
+ ],
+ "tier": 3,
+ "notes": "Data: the Census Bureau's Monthly Retail Trade workbook (mrtssales92-present.xlsx, the 17 Nov 2026 release: January 1992 to September 2026, September 2026 preliminary), read cell by cell: 42,534 kind x month x adjustment cells, 64 kinds of business, 417 months. Census prints millions of dollars; the tables hold dollars. The kind lines nest (441 holds 4411, which holds 44111) and include totals, so adding every line counts sales several times: the thirteen three-digit lines 441-448, 451-454 and 722 add up to the published retail and food services total with nothing left over. Change = (2025 month - same month of 2024) / same month of 2024 on the 722 line (food services and drinking places). The seasonally adjusted series is also accepted.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

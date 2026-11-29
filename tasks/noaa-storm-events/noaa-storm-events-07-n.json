@@ -1,0 +1,150 @@
+{
+ "id": "noaa-storm-events-07-n",
+ "model": "noaa-storm-events",
+ "split": "dev",
+ "question": "For the 2025 storms that have a property damage figure, what was the average damage per storm, by category of storm, and how many storms is each average based on?",
+ "format": "Answer columns, in order: event_group (the model's event group, e.g. Convective), events_with_figure (a count of events), avg_property_damage (US dollars).",
+ "columns": [
+  "event_group",
+  "events_with_figure",
+  "avg_property_damage"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Events that began in 2025 with a property damage figure on record (a reported $0 counts, a blank is unknown and left out), count and average per event group",
+   "sql": "SELECT t.event_group, count(e.property_damage_usd) AS events_with_figure, avg(e.property_damage_usd) AS avg_property_damage FROM fact_event e JOIN event_type t ON t.event_type = e.event_type WHERE year(e.begin_date) = 2025 AND e.property_damage_usd IS NOT NULL GROUP BY t.event_group ORDER BY 1",
+   "rows": [
+    [
+     "Convective",
+     27253,
+     82305.60855685612
+    ],
+    [
+     "Flood",
+     9080,
+     166973.38105726874
+    ],
+    [
+     "Heat and drought",
+     6139,
+     137096.81707118422
+    ],
+    [
+     "Other",
+     694,
+     2396.974063400576
+    ],
+    [
+     "Tropical",
+     7,
+     0.0
+    ],
+    [
+     "Wind",
+     3851,
+     3960.5167488963907
+    ],
+    [
+     "Winter",
+     10092,
+     1325.2576298057868
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "A blank damage cell counted as $0 (wrong: blank means unknown, not no damage)",
+   "sql": "SELECT t.event_group, count(*) AS events_with_figure, avg(coalesce(e.property_damage_usd, 0)) AS avg_property_damage FROM fact_event e JOIN event_type t ON t.event_type = e.event_type WHERE year(e.begin_date) = 2025 GROUP BY t.event_group ORDER BY 1",
+   "rows": [
+    [
+     "Convective",
+     35601,
+     63005.94786663296
+    ],
+    [
+     "Flood",
+     9243,
+     164028.81099210214
+    ],
+    [
+     "Heat and drought",
+     8286,
+     101573.42022688873
+    ],
+    [
+     "Other",
+     838,
+     1985.0835322195703
+    ],
+    [
+     "Tropical",
+     31,
+     0.0
+    ],
+    [
+     "Wind",
+     6009,
+     2538.1843900815443
+    ],
+    [
+     "Winter",
+     13497,
+     990.9239090168186
+    ]
+   ]
+  },
+  {
+   "reading": "Only figures above $0 (wrong: a reported $0 is a figure on record)",
+   "sql": "SELECT t.event_group, count(*) AS events_with_figure, avg(e.property_damage_usd) AS avg_property_damage FROM fact_event e JOIN event_type t ON t.event_type = e.event_type WHERE year(e.begin_date) = 2025 AND e.property_damage_usd > 0 GROUP BY t.event_group ORDER BY 1",
+   "rows": [
+    [
+     "Convective",
+     11175,
+     200722.5727069351
+    ],
+    [
+     "Flood",
+     2350,
+     645156.7234042553
+    ],
+    [
+     "Heat and drought",
+     141,
+     5969059.290780142
+    ],
+    [
+     "Other",
+     12,
+     138625.0
+    ],
+    [
+     "Wind",
+     937,
+     16277.42796157951
+    ],
+    [
+     "Winter",
+     242,
+     55266.52892561984
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "blank-vs-zero",
+  "group-by",
+  "average",
+  "semantics"
+ ],
+ "tier": 4,
+ "notes": "Data: NOAA Storm Events details and fatalities files for data years 2024 and 2025, vintage c20261119 (143,307 events, 2,074 fatality rows). An event is one county or zone segment of a storm (one event id); its year is the year of the day it began (BEGIN_YEARMONTH + BEGIN_DAY). Damage text is turned into dollars by its suffix (K thousands, M millions, B billions, H hundreds); a blank damage cell is unknown and stays empty, never $0, so it is left out of sums, counts and averages. Event groups are the model's broad groups of NOAA event types (Convective, Flood, Winter, Tropical, Heat and drought, Wind, Other). The counts add to 57,116 = 73,505 events in 2025 minus 16,389 blank property cells. Tropical's 7 reported figures are all $0, so its row is 7 events at $0. Crop damage is not part of the question.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

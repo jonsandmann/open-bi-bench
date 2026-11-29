@@ -1,0 +1,32 @@
+{
+ "id": "building-permits-01",
+ "model": "building-permits",
+ "split": "dev",
+ "question": "How many housing units were on permits issued in calendar year 2025, across all nine jurisdictions combined (the model's de-duplicated housing-unit count, by issue date)?",
+ "format": "One number: housing_units (a count of dwelling units).",
+ "columns": [
+  "housing_units"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Sum of the de-duplicated housing-unit contribution over permits issued in 2025",
+   "sql": "SELECT sum(f.housing_units_contribution) AS housing_units FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025",
+   "rows": [
+    [
+     48003
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Sum of the housing-unit contribution over permits issued in 2025. Boston, New Orleans and Montgomery County, MD publish no usable housing-unit count, so their housing units are blank (the view sets them to null; the file holds 0 for Boston and New Orleans and a 1-per-house placeholder for Montgomery County). The original audited figure included Philadelphia; the public data leaves Philadelphia out (no reuse licence), so the gold is over nine jurisdictions. Every other permit row is identical to the original input. Question reworded from 'all ten jurisdictions' to 'all nine'.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

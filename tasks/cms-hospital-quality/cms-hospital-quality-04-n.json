@@ -1,0 +1,107 @@
+{
+ "id": "cms-hospital-quality-04-n",
+ "model": "cms-hospital-quality",
+ "split": "dev",
+ "question": "Which five states have the largest share of their rated hospitals rated worse than the national rate on the PSI 90 patient-safety score? Leave out states with fewer than 30 rated hospitals.",
+ "format": "Rows of state_code, share_worse (a fraction 0..1; 0.05 = 5%), largest share first.",
+ "columns": [
+  "state_code",
+  "share_worse"
+ ],
+ "column_types": [
+  "text",
+  "fraction"
+ ],
+ "order_matters": true,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Worse / (better + no different + worse), hospitals with too few cases or no comparison left out, states with 30+ rated, top 5",
+   "sql": "SELECT state_code, share_worse FROM (SELECT h.state_code, count(*) FILTER (WHERE compared_to_national IN ('Worse Than the National Rate', 'Worse Than the National Value')) * 1.0 / count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS share_worse, count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS compared FROM fact_measure_result r JOIN hospital h USING (facility_id) WHERE r.measure_id = 'PSI_90' GROUP BY 1) WHERE compared > 0 AND compared >= 30 ORDER BY share_worse DESC, state_code LIMIT 5",
+   "rows": [
+    [
+     "GA",
+     0.13253012048192772
+    ],
+    [
+     "NY",
+     0.12295081967213115
+    ],
+    [
+     "AL",
+     0.10526315789473684
+    ],
+    [
+     "MD",
+     0.1
+    ],
+    [
+     "WA",
+     0.08888888888888889
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "No size floor (wrong: the question leaves out small states)",
+   "sql": "SELECT state_code, share_worse FROM (SELECT h.state_code, count(*) FILTER (WHERE compared_to_national IN ('Worse Than the National Rate', 'Worse Than the National Value')) * 1.0 / count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS share_worse, count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS compared FROM fact_measure_result r JOIN hospital h USING (facility_id) WHERE r.measure_id = 'PSI_90' GROUP BY 1) WHERE compared > 0 ORDER BY share_worse DESC, state_code LIMIT 5",
+   "rows": [
+    [
+     "DE",
+     0.3333333333333333
+    ],
+    [
+     "MT",
+     0.2
+    ],
+    [
+     "NM",
+     0.19047619047619047
+    ],
+    [
+     "HI",
+     0.18181818181818182
+    ],
+    [
+     "DC",
+     0.16666666666666666
+    ]
+   ]
+  },
+  {
+   "reading": "Hospitals with no comparison counted in the denominator (wrong: only rated hospitals count)",
+   "sql": "SELECT state_code, share_worse FROM (SELECT h.state_code, count(*) FILTER (WHERE compared_to_national IN ('Worse Than the National Rate', 'Worse Than the National Value')) * 1.0 / count(*) AS share_worse, count(*) FILTER (WHERE compared_to_national IN ('Better Than the National Rate', 'Better Than the National Value', 'No Different Than the National Rate', 'No Different Than the National Value', 'Worse Than the National Rate', 'Worse Than the National Value')) AS compared FROM fact_measure_result r JOIN hospital h USING (facility_id) WHERE r.measure_id = 'PSI_90' GROUP BY 1) WHERE compared > 0 AND compared >= 30 ORDER BY share_worse DESC, state_code LIMIT 5",
+   "rows": [
+    [
+     "NY",
+     0.09259259259259259
+    ],
+    [
+     "MD",
+     0.08333333333333333
+    ],
+    [
+     "GA",
+     0.08148148148148149
+    ],
+    [
+     "AL",
+     0.06666666666666667
+    ],
+    [
+     "MA",
+     0.06153846153846154
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "ratio",
+  "measure-filter",
+  "top-n"
+ ],
+ "tier": 3,
+ "notes": "A 'rated' hospital is one CMS compared with the national value (better, no different or worse); 'Not Available' is not rated. GA 11/83, NY 15/122, AL 6/57, MD 4/40, WA 4/45. The floor of 30 is on rated hospitals. Data: CMS catalog release 2026-11-12 (Hospital General Information and Complications and Deaths - Hospital).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

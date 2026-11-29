@@ -1,0 +1,17 @@
+table 'Area Type'
+
+	column 'CZ Type'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: CZ Type
+
+	column 'Area Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Area Type
+
+	partition 'Area Type' = m
+		mode: import
+		source = #table(type table [CZ Type = text, Area Type = text], {{"C", "County"}, {"Z", "Zone"}, {"M", "Marine zone"}})

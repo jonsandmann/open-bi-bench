@@ -1,0 +1,19 @@
+table 'Visit Kind'
+
+	column 'Visit Kind Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Visit Kind Key
+
+	column 'Visit Kind'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Visit Kind
+		sortByColumn: 'Visit Kind Key'
+
+	partition 'Visit Kind' = m
+		mode: import
+		source = #table(type table [Visit Kind Key = Int64.Type, Visit Kind = text], {{1, "First visit"}, {2, "Follow-up within 60 days"}})

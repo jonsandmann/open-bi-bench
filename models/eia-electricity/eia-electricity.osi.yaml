@@ -1,0 +1,258 @@
+# Open BI Bench: the eia-electricity semantic model in the Open Semantic Interchange format (Apache Ossie 0.3.0.dev0).
+# Each dataset's source is a view in views.sql; metrics are model-scoped OSSIE_SQL_2026. See README.md.
+version: 0.3.0.dev0
+name: eia_electricity
+description: 'US retail electricity sales from EIA Form EIA-861M, sheet Monthly-States. Grain is state (50 states
+  and DC) by month by sector. EIA''s Total column is not loaded. Revenue is stored in dollars (EIA publishes thousand
+  dollars). Sales are stored in kilowatthours (EIA publishes megawatthours).
+
+  '
+datasets:
+- name: date
+  source: date
+  description: Calendar, one row per day from 1 January 2010 (the file's first month) to 31 December 2026 (the snapshot's
+    year). EIA data is monthly, so facts land on the first day of each month.
+  primary_key:
+  - date
+  fields:
+  - name: date
+    expression:
+      sql: date
+    dimension:
+      is_time: true
+    datatype: Date
+    description: Calendar date. Primary key, related to fact_retail_sales.date (the first of each month).
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: Calendar year, for example 2026.
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4. Sorted by Quarter Number.
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2026 Q3. Sorted by Year Quarter Number.
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for Year Quarter: year times 10 plus quarter, for example 20263.'
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December. Sorted by Month Number.
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec. Sorted by Month Number.
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM, for example 2026-08. Sorted by Year Month Sort.
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for Year Month: year times 100 plus month, for example 202608.'
+  - name: month_start
+    expression:
+      sql: month_start
+    dimension:
+      is_time: true
+    datatype: Date
+    description: First day of the month, the date EIA's monthly figures are keyed to.
+- name: fact_retail_sales
+  source: fact_retail_sales
+  description: 'Fact table: electricity retail sales by utilities to end-use customers, from EIA Form EIA-861M (sheet
+    Monthly-States of sales_revenue.xlsx). Grain: state (50 states and DC) x month x sector, four sectors; EIA''s
+    Total column is not loaded. Analysis goes through the metrics below and the Date, State and Sector dimensions.'
+  primary_key:
+  - date
+  - state_code
+  - sector
+  fields:
+  - name: date
+    expression:
+      sql: date
+    dimension:
+      is_time: true
+    datatype: Date
+    description: First day of the month the figures are for. Foreign key to date.date.
+  - name: state_code
+    expression:
+      sql: state_code
+    datatype: String
+    description: Two-letter state code (50 states and DC). foreign_key_to_state.state_code.
+  - name: sector
+    expression:
+      sql: sector
+    datatype: String
+    description: 'End-use sector: Residential, Commercial, Industrial or Transportation. foreign_key_to_sector.sector.'
+  - name: data_status
+    expression:
+      sql: data_status
+    datatype: String
+    description: 'EIA''s status for the row: Final, or Preliminary for recent months that are revised once the annual
+      survey closes. Read through the Preliminary months metric.'
+  - name: revenue_amount_usd
+    expression:
+      sql: revenue_amount_usd
+    datatype: Decimal
+    description: Retail revenue in dollars (EIA's thousand dollars x 1,000).
+  - name: sales_amount_kwh
+    expression:
+      sql: sales_amount_kwh
+    datatype: Decimal
+    description: Retail sales in kilowatthours (EIA's megawatthours x 1,000).
+  - name: customer_count
+    expression:
+      sql: customer_count
+    datatype: Integer
+    description: 'Customer accounts billed in the month. A monthly snapshot: never sum across months (the Customers
+      metric takes the last month).'
+- name: sector
+  source: sector
+  description: 'End-use sector the utility sold to, as EIA reports it on Form EIA-861M: Residential, Commercial,
+    Industrial, Transportation. EIA''s Total column is the sum of these four and is not loaded.'
+  primary_key:
+  - sector
+  fields:
+  - name: sector
+    expression:
+      sql: sector
+    datatype: String
+    description: Sector name. Primary key, related to fact_retail_sales.sector. Sorted Residential, Commercial,
+      Industrial, Transportation.
+  - name: sector_sort
+    expression:
+      sql: sector_sort
+    datatype: Integer
+    description: 'Sort order for Sector, in EIA''s column order: 1 Residential, 2 Commercial, 3 Industrial, 4 Transportation.'
+- name: state
+  source: state
+  description: The 50 US states and the District of Columbia, with US Census Bureau regions and divisions. A static
+    list entered in the model (not from EIA). DC is South / South Atlantic.
+  primary_key:
+  - state_code
+  fields:
+  - name: state_code
+    expression:
+      sql: state_code
+    datatype: String
+    description: Two-letter USPS state code, as EIA publishes it (for example CA). Primary key, related to fact_retail_sales.state_code.
+  - name: state_name
+    expression:
+      sql: state_name
+    datatype: String
+    description: State name, for example California; District of Columbia for DC.
+  - name: census_region
+    expression:
+      sql: census_region
+    datatype: String
+    description: 'US Census Bureau region: Northeast, Midwest, South or West.'
+  - name: census_division
+    expression:
+      sql: census_division
+    datatype: String
+    description: US Census Bureau division within the region, for example Pacific or South Atlantic.
+relationships:
+- name: fact_retail_sales_to_date
+  from: fact_retail_sales
+  to: date
+  from_columns:
+  - date
+  to_columns:
+  - date
+- name: fact_retail_sales_to_state
+  from: fact_retail_sales
+  to: state
+  from_columns:
+  - state_code
+  to_columns:
+  - state_code
+- name: fact_retail_sales_to_sector
+  from: fact_retail_sales
+  to: sector
+  from_columns:
+  - sector
+  to_columns:
+  - sector
+metrics:
+- name: revenue
+  expression:
+    sql: SUM(fact_retail_sales.revenue_amount_usd)
+  datatype: Decimal
+  description: Dollars utilities billed retail customers for electricity (EIA publishes thousand dollars; the model
+    stores dollars).
+- name: sales_kwh
+  expression:
+    sql: SUM(fact_retail_sales.sales_amount_kwh)
+  datatype: Decimal
+  description: Kilowatthours of electricity sold to retail customers (EIA publishes megawatthours; the model stores
+    kWh).
+- name: sales_mwh
+  expression:
+    sql: SUM(fact_retail_sales.sales_amount_kwh) / 1000
+  datatype: Decimal
+  description: Retail sales in megawatthours, the unit EIA publishes. Same quantity as Sales kWh.
+- name: price_cents_per_kwh
+  expression:
+    sql: (SUM(fact_retail_sales.revenue_amount_usd) / NULLIF(SUM(fact_retail_sales.sales_amount_kwh), 0)) * 100
+  datatype: Decimal
+  description: 'Average retail price in cents per kilowatthour: revenue divided by sales, recomputed from the sums
+    (EIA''s published price column is the same ratio per row, so averaging it would be wrong).'
+- name: average_customers
+  expression:
+    sql: SUM(fact_retail_sales.customer_count) / NULLIF(COUNT(DISTINCT fact_retail_sales.date) FILTER (WHERE fact_retail_sales.customer_count
+      IS NOT NULL), 0)
+  datatype: Decimal
+  description: 'Customer accounts averaged over the months with data in the rows asked about: each month''s accounts
+    (added across states and sectors) averaged across months. Equals Customers for one month. The denominator of
+    the per-customer metrics, so a year divides by its average customer base, not December''s.'
+- name: revenue_per_customer
+  expression:
+    sql: SUM(fact_retail_sales.revenue_amount_usd) * COUNT(DISTINCT fact_retail_sales.date) FILTER (WHERE fact_retail_sales.customer_count
+      IS NOT NULL) / NULLIF(SUM(fact_retail_sales.customer_count), 0)
+  datatype: Decimal
+  description: 'Revenue per customer account: revenue in the rows asked about divided by Average customers. For
+    one month it is the average monthly bill; for a whole year, the average annual bill; for a year in progress,
+    the bill so far (Months in scope says how many months).'
+- name: sales_per_customer_kwh
+  expression:
+    sql: SUM(fact_retail_sales.sales_amount_kwh) * COUNT(DISTINCT fact_retail_sales.date) FILTER (WHERE fact_retail_sales.customer_count
+      IS NOT NULL) / NULLIF(SUM(fact_retail_sales.customer_count), 0)
+  datatype: Decimal
+  description: 'Kilowatthours sold per customer account: sales in the rows asked about divided by Average customers.
+    For one month it is average monthly use; for a whole year, annual use; for a year in progress, use so far (Months
+    in scope says how many months).'
+- name: months_in_scope
+  expression:
+    sql: NULLIF(COUNT(DISTINCT fact_retail_sales.date), 0)
+  datatype: Integer
+  description: 'Number of distinct months with data in the rows asked about. A completeness check: a full year has
+    12.'
+- name: preliminary_months
+  expression:
+    sql: NULLIF(COUNT(DISTINCT fact_retail_sales.date) FILTER (WHERE fact_retail_sales.data_status = 'Preliminary'),
+      0)
+  datatype: Decimal
+  description: Months in the rows asked about that EIA still marks Preliminary (estimates revised when the annual
+    EIA-861 survey is final).

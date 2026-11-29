@@ -1,0 +1,55 @@
+table 'Fact Fatality'
+
+	measure 'Fatality records' = COUNTROWS ( 'Fact Fatality' )
+		formatString: #,0
+		displayFolder: Fatality file
+
+	measure 'Direct fatality records' = CALCULATE ( [Fatality records], KEEPFILTERS ( 'Fatality Profile'[Fatality Type] = "Direct" ) )
+		formatString: #,0
+		displayFolder: Fatality file
+
+	measure 'Indirect fatality records' = CALCULATE ( [Fatality records], KEEPFILTERS ( 'Fatality Profile'[Fatality Type] = "Indirect" ) )
+		formatString: #,0
+		displayFolder: Fatality file
+
+	measure 'Median age at death' = MEDIAN ( 'Fact Fatality'[Age] )
+		formatString: 0
+		displayFolder: Fatality file
+
+	column 'Fatality ID'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Fatality ID
+
+	column 'Event ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Event ID
+
+	column 'Fatality Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Fatality Date
+
+	column 'Profile Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Profile Key
+
+	column Age
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Age
+
+	partition 'Fact Fatality' = m
+		mode: import
+		source = Table.SelectColumns(StormFatalities, {"Fatality ID", "Event ID", "Fatality Date", "Profile Key", "Age"})

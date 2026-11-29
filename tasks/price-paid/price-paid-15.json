@@ -1,0 +1,83 @@
+{
+ "id": "price-paid-15",
+ "model": "price-paid",
+ "split": "dev",
+ "question": "For standard sales in the county KENT transferred in September 2026, for each property type that had any, how many standard sales were there and what share of Kent's standard sales that month was that?",
+ "format": "Answer columns, in order: property_type, sales (a count), share_of_kent (a fraction 0..1, 0.05 = 5%).",
+ "columns": [
+  "property_type",
+  "sales",
+  "share_of_kent"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Standard (category A) sales only, types with standard sales, share of Kent",
+   "sql": "SELECT p.property_type, count(*) AS sales, count(*) * 1.0 / sum(count(*)) OVER () AS share_of_kent\nFROM fact_sale f\nJOIN location l ON l.location_key = f.location_key\nJOIN property_type p ON p.property_type_code = f.property_type_code\nJOIN date d ON d.date = f.transfer_date\nWHERE f.is_standard_sale AND l.county = 'KENT' AND d.year_month = '2026-09'\nGROUP BY p.property_type",
+   "rows": [
+    [
+     "Detached",
+     161,
+     0.2630718954248366
+    ],
+    [
+     "Flat or maisonette",
+     99,
+     0.16176470588235295
+    ],
+    [
+     "Semi-detached",
+     189,
+     0.3088235294117647
+    ],
+    [
+     "Terraced",
+     163,
+     0.26633986928104575
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Share of all England and Wales standard sales that month instead of Kent's (wrong: the share is of Kent)",
+   "sql": "SELECT p.property_type, count(*) AS sales,\n       count(*) * 1.0 / (SELECT count(*) FROM fact_sale f2 JOIN date d2 ON d2.date = f2.transfer_date\n                         WHERE f2.is_standard_sale AND d2.year_month = '2026-09') AS share\nFROM fact_sale f\nJOIN location l ON l.location_key = f.location_key\nJOIN property_type p ON p.property_type_code = f.property_type_code\nJOIN date d ON d.date = f.transfer_date\nWHERE f.is_standard_sale AND l.county = 'KENT' AND d.year_month = '2026-09'\nGROUP BY p.property_type",
+   "rows": [
+    [
+     "Detached",
+     161,
+     0.0074447424396559695
+    ],
+    [
+     "Flat or maisonette",
+     99,
+     0.004577822990844354
+    ],
+    [
+     "Semi-detached",
+     189,
+     0.008739480255248313
+    ],
+    [
+     "Terraced",
+     163,
+     0.0075372237121982795
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "ratio",
+  "measure-semantics",
+  "filter-context"
+ ],
+ "tier": 4,
+ "notes": "Category A, not deleted, county KENT, transfer month 2026-09, by property type; share = the type's count over Kent's total. Other has no standard sales and no row. A plainer wording of price-paid-07, same answer. Data rules: the data is one HM Land Registry monthly update file (the records added, changed or deleted in one month's publication), not every sale that completed in a month. A standard sale is category A with record status not Deleted; changed records count. Sales sit in the month of their transfer date. Medians average the two middle prices when the count is even. The original audited task asked about August 2026 (and July 2026) in the 28 Oct 2026 update file; the public data is the next update (published 27 Nov 2026), in which August holds only late registrations (3,192 standard sales against 21,626 for September), so the months move on by one: September 2026 (and August 2026). The original figures are not comparable.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

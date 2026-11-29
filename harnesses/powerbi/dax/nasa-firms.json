@@ -1,0 +1,50 @@
+{
+ "nasa-firms-01": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Total FRP\", [Total FRP]\n)",
+  "readings": {
+   "VIIRS NOAA-20 detections and their summed FRP by UTC quarter of 2025": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Total FRP\", [Total FRP]\n)"
+  }
+ },
+ "nasa-firms-01-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Total FRP\", [Total FRP]\n)",
+  "readings": {
+   "VIIRS NOAA-20 detections and their summed FRP by UTC quarter of 2025": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Total FRP\", [Total FRP]\n)"
+  }
+ },
+ "nasa-firms-02": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Prior year\", [Detections prior year],\n    \"YoY\", [Detections YoY %]\n)",
+  "readings": {
+   "VIIRS NOAA-20 detections per 2025 month, the same month of 2024, and the change over 2024": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Prior year\", [Detections prior year],\n    \"YoY\", [Detections YoY %]\n)"
+  }
+ },
+ "nasa-firms-02-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Prior year\", [Detections prior year],\n    \"YoY\", [Detections YoY %]\n)",
+  "readings": {
+   "VIIRS NOAA-20 detections per 2025 month, the same month of 2024, and the change over 2024": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Month],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"VIIRS NOAA-20\" }, Source[Source] ),\n    \"Detections\", [Detections],\n    \"Prior year\", [Detections prior year],\n    \"YoY\", [Detections YoY %]\n)"
+  }
+ },
+ "nasa-firms-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)",
+  "readings": {
+   "MODIS Terra + Aqua detections by UTC date, divided by the quarter's calendar days": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)"
+  }
+ },
+ "nasa-firms-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)",
+  "readings": {
+   "MODIS Terra + Aqua detections by UTC date, divided by the quarter's calendar days": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)"
+  }
+ },
+ "nasa-firms-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)",
+  "readings": {
+   "MODIS (Terra + Aqua) detections by UTC date, divided by the quarter's calendar days": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)"
+  }
+ },
+ "nasa-firms-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)",
+  "readings": {
+   "MODIS (Terra + Aqua) detections by UTC date, divided by the quarter's calendar days": "EVALUATE\nSUMMARIZECOLUMNS (\n    'Date'[Year Quarter],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"MODIS\" }, Source[Source] ),\n    \"detections_per_day\", DIVIDE ( [Detections], COUNTROWS ( 'Date' ) )\n)"
+  }
+ }
+}

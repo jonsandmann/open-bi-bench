@@ -1,0 +1,63 @@
+{
+ "id": "councils-07",
+ "model": "councils",
+ "split": "dev",
+ "question": "Over the whole period in the data, for Denver (city key `denver`) and Madison (city key `madison`): how many decided council matters carry a dollar figure in their title, and what is the total of those figures (the first dollar amount in each title), counting each matter once even when it was decided at more than one meeting or on more than one agenda line (an agenda line with no matter counts as its own)?",
+ "format": "Columns, in order: city (its key), matters (a count), decided_dollars (US dollars). One row per city.",
+ "columns": [
+  "city",
+  "matters",
+  "decided_dollars"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "amount"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Each matter once (all its readings are one decision), first dollar figure in its title, whole period in the data",
+   "sql": "SELECT city, count(money_counted) AS matters, sum(money_counted) AS decided_dollars\nFROM fact_item WHERE city IN ('denver', 'madison') GROUP BY city ORDER BY city",
+   "rows": [
+    [
+     "denver",
+     532,
+     3227281438.32
+    ],
+    [
+     "madison",
+     215,
+     633242547.66
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Every decided agenda line with a dollar figure, so a matter read twice is counted twice (wrong: Denver's first and second readings and Madison's budget substitutes repeat the same figure)",
+   "sql": "SELECT city, count(money_usd) AS matters, sum(money_usd) AS decided_dollars\nFROM fact_item WHERE city IN ('denver', 'madison') AND decided = 1 GROUP BY city ORDER BY city",
+   "rows": [
+    [
+     "denver",
+     556,
+     3480285236.84
+    ],
+    [
+     "madison",
+     220,
+     1316973609.66
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter",
+  "group-by",
+  "double-counting"
+ ],
+ "tier": 4,
+ "notes": "money_counted is the first dollar figure in the title of a decided item, kept once per city and matter (the first decided appearance in file order; an agenda line with no matter counts as its own), leaving out Oakland's state Prop 1 resolution and a Boston ARPA information request, which don't touch these two cities. Summing money_usd over decided items instead counts repeated readings again.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

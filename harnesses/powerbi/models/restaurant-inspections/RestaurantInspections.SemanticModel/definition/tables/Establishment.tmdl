@@ -1,0 +1,117 @@
+table Establishment
+
+	column 'Establishment Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Establishment Key
+
+	column 'Publisher Id'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Publisher Id
+
+	column 'Jurisdiction Key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Jurisdiction Key
+
+	column Name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+
+	column 'Name Normalized'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name Normalized
+
+	column Address
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Address
+
+	column City
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: City
+
+	column State
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State
+
+	column Zip
+		dataType: string
+		dataCategory: PostalCode
+		summarizeBy: none
+		sourceColumn: Zip
+
+	column Latitude
+		dataType: decimal
+		dataCategory: Latitude
+		formatString: 0.0000
+		summarizeBy: none
+		sourceColumn: Latitude
+
+	column Longitude
+		dataType: decimal
+		dataCategory: Longitude
+		formatString: 0.0000
+		summarizeBy: none
+		sourceColumn: Longitude
+
+	column 'Facility Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Facility Type
+
+	column Cuisine
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cuisine
+
+	column Chain
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Chain
+
+	column 'Is Chain'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Is Chain
+
+	column 'Chain or Independent'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Chain or Independent
+
+	partition Establishment = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(InspectionFiles{[Name = "establishments.parquet"]}[Content]),
+					Known = Table.Distinct(Table.SelectRows(Raw, each [est_id] <> null), {"est_id"}),
+					InspectedRaw = Table.SelectColumns(Parquet.Document(InspectionFiles{[Name = "inspections.parquet"]}[Content]), {"est_id", "source"}),
+					Inspected = Table.Distinct(Table.FromColumns({List.Transform(Table.ToRecords(InspectedRaw), each if [est_id] = null then [source] & ":(unknown)" else [est_id]), InspectedRaw[source]}, type table [est_id = text, source = text])),
+					Missing = Table.SelectColumns(Table.NestedJoin(Inspected, {"est_id"}, Known, {"est_id"}, "k", JoinKind.LeftAnti), {"est_id", "source"}),
+					MissingNamed = Table.AddColumn(Missing, "name", each "(no establishment id published)", type text),
+					All = Table.Combine({Known, MissingNamed}),
+					Chains = {{"STARBUCKS", "Starbucks"}, {"MCDONALD", "McDonald's"}, {"SUBWAY", "Subway"}, {"DUNKIN", "Dunkin'"}, {"CHIPOTLE", "Chipotle"}, {"BURGER KING", "Burger King"}, {"7 ELEVEN", "7-Eleven"}, {"TACO BELL", "Taco Bell"}, {"WENDY", "Wendy's"}, {"DOMINO", "Domino's"}, {"PANERA", "Panera"}, {"POPEYES", "Popeyes"}, {"CHICK FIL A", "Chick-fil-A"}, {"KFC", "KFC"}, {"PIZZA HUT", "Pizza Hut"}, {"PANDA EXPRESS", "Panda Express"}, {"JERSEY MIKE", "Jersey Mike's"}, {"TIM HORTONS", "Tim Hortons"}},
+					ChainOf = (n as nullable text) as nullable text =>
+						if n = null then null
+						else let hit = List.First(List.Select(Chains, (c) => Text.StartsWith(n, c{0}) or Text.StartsWith(Text.Remove(n, " "), Text.Remove(c{0}, " ")))) in if hit = null then null else hit{1},
+					WithChain = Table.AddColumn(All, "ChainName", each ChainOf([name_norm]), type nullable text),
+					Shaped = Table.FromColumns({
+						WithChain[est_id], WithChain[source_est_id], WithChain[source], WithChain[name], WithChain[name_norm], WithChain[address], WithChain[city], WithChain[state], WithChain[zip],
+						WithChain[lat], WithChain[lon], WithChain[facility_type], WithChain[cuisine],
+						List.Transform(WithChain[ChainName], each if _ = null then "(not a chain)" else _),
+						List.Transform(WithChain[ChainName], each _ <> null),
+						List.Transform(WithChain[ChainName], each if _ = null then "Independent / other" else "Chain")
+					}, type table [Establishment Key = text, Publisher Id = nullable text, Jurisdiction Key = text, Name = nullable text, Name Normalized = nullable text, Address = nullable text, City = nullable text, State = nullable text, Zip = nullable text, Latitude = nullable Currency.Type, Longitude = nullable Currency.Type, Facility Type = nullable text, Cuisine = nullable text, Chain = text, Is Chain = logical, Chain or Independent = text])
+				in
+					Shaped

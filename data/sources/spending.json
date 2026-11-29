@@ -1,0 +1,7 @@
+{
+ "hf_repo": "jonsandmann/city-vendor-payments",
+ "revision": "8d47b6fe6c7342416c97f42849715e8dae5e9cb3",
+ "license": "No single licence: each city's rows keep that city's terms (Austin, Cincinnati and Kansas City public domain; San Francisco and Boston ODC PDDL; Los Angeles CC BY 4.0, credit the Los Angeles City Controller; Dallas ODC-BY 1.0, credit the City of Dallas; Chicago under the City of Chicago Data Portal Terms of Use, whose disclaimer must travel with the data). The compilation and derived columns are CC0 1.0.",
+ "license_url": "https://huggingface.co/datasets/jonsandmann/city-vendor-payments/blob/8d47b6fe6c7342416c97f42849715e8dae5e9cb3/LICENSE.md",
+ "files": [{"path": "data/payments.parquet", "sha256": "f5283eaa49a1d59cd9382e5756881dbc61cc7c7fcb64457b2a85580055aaff25", "size": 47617346}]
+}

@@ -1,0 +1,451 @@
+# Open BI Bench: spending, in the Open Semantic Interchange (Apache Ossie) format.
+version: 0.3.0.dev0
+name: spending
+description: 'Payments from eight US cities'' open checkbooks (Chicago, Los Angeles, San Francisco, Austin, Dallas, Kansas
+  City, Cincinnati, Boston) in one schema: who was paid, how much, when, by which department, mapped to common government
+  functions, with a payee key that joins the same company across cities. The two latest complete fiscal years per city (Dallas
+  one).'
+ai_context:
+  instructions: 'Compare whole years on fiscal_year, never on date (San Francisco has no payment dates). Cities end their
+    fiscal years in different months and do not all hold the same years: Dallas has FY2026 only, Chicago and Kansas City FY2024
+    and FY2025, the rest FY2025 and FY2026. Spending includes reversals; vendor spending leaves out pass-throughs. Spending
+    per resident is not annualized.'
+datasets:
+- name: fact_payment
+  source: fact_payment
+  description: 'One row per payment line as each city publishes it (a voucher, check line or invoice distribution line), eight
+    cities, latest two complete fiscal years (Dallas one): 3,558,279 lines, $100.4 billion. Amounts in US dollars; negative
+    means a reversal, refund or void. Identical lines are kept: they are real split lines, and totals reproduce each city''s
+    portal totals to the cent. The view has no single-column key.'
+  fields:
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: City key, for example los-angeles; related to city.
+    dimension:
+      is_time: false
+  - name: fiscal_year
+    expression:
+      sql: fiscal_year
+    datatype: Integer
+    description: Fiscal year, named by the year it ends in; related to fiscal_year. Chicago and Kansas City are calendar years.
+    dimension:
+      is_time: true
+  - name: payment_date
+    expression:
+      sql: payment_date
+    datatype: Date
+    description: Check or payment date; related to date. Blank for San Francisco (voucher totals carry no date) and Chicago's
+      2024 year-only aggregate rows.
+    dimension:
+      is_time: true
+  - name: amount
+    expression:
+      sql: amount
+    datatype: Decimal
+    description: Amount in US dollars as published, to the cent; negative is a reversal.
+  - name: vendor_key
+    expression:
+      sql: vendor_key
+    datatype: Integer
+    description: Normalized payee; related to vendor (0 = no payee).
+    dimension:
+      is_time: false
+  - name: department_key
+    expression:
+      sql: department_key
+    datatype: Integer
+    description: City and published department; related to department.
+    dimension:
+      is_time: false
+  - name: function
+    expression:
+      sql: function
+    datatype: String
+    description: Common function from the factory's crosswalk; related to function.
+    dimension:
+      is_time: false
+  - name: vendor_spend
+    expression:
+      sql: vendor_spend
+    datatype: Integer
+    description: '1 when the line counts as vendor spending: not the benefits, debt and non-departmental function, has a payee,
+      and the payee is not on the pass-through list.'
+    dimension:
+      is_time: false
+- name: city
+  source: city
+  primary_key:
+  - city
+  description: 'The eight cities whose checkbooks are in the data, one row each (population: Census Vintage 2024). Fiscal
+    years differ: read fiscal_year_end and fiscal_years_loaded before comparing cities. Atlanta, in the original model, is
+    not in the public data.'
+  fields:
+  - name: city
+    expression:
+      sql: city
+    datatype: String
+    description: City key as stored on the payments, for example los-angeles.
+    dimension:
+      is_time: false
+  - name: city_name
+    expression:
+      sql: city_name
+    datatype: String
+    description: Display name with state, for example Los Angeles, CA.
+    dimension:
+      is_time: false
+  - name: state
+    expression:
+      sql: state
+    datatype: String
+    description: Two-letter postal code.
+    dimension:
+      is_time: false
+  - name: fiscal_year_end
+    expression:
+      sql: fiscal_year_end
+    datatype: String
+    description: Month and day the fiscal year ends (06-30, 09-30 or 12-31). Chicago and Kansas City are calendar years (Kansas
+      City's own fiscal year is May to April; its open data is by calendar year).
+    dimension:
+      is_time: false
+  - name: fiscal_years_loaded
+    expression:
+      sql: fiscal_years_loaded
+    datatype: String
+    description: Fiscal years in the data. Dallas has one (FY2026); Chicago and Kansas City are 2024 and 2025; the rest 2025
+      and 2026.
+    dimension:
+      is_time: false
+  - name: population
+    expression:
+      sql: population
+    datatype: Integer
+    description: Census Vintage 2024 resident population. Denominator of spending per resident.
+  - name: source_note
+    expression:
+      sql: source_note
+    datatype: String
+    description: What to know about this city's checkbook.
+    dimension:
+      is_time: false
+- name: fiscal_year
+  source: fiscal_year
+  primary_key:
+  - fiscal_year
+  description: 'Fiscal years in the data, named by the year the fiscal year ends in (July 2024 to June 2025 is 2025). The
+    main time axis: compare whole-year totals per city on this, not on date.'
+  fields:
+  - name: fiscal_year
+    expression:
+      sql: fiscal_year
+    datatype: Integer
+    description: Fiscal year as a number, for example 2025.
+    dimension:
+      is_time: true
+  - name: fiscal_year_label
+    expression:
+      sql: fiscal_year_label
+    datatype: String
+    description: Label, for example FY2025.
+    dimension:
+      is_time: true
+- name: date
+  source: date
+  primary_key:
+  - date
+  description: 'Payment calendar: one row per day from 1 January 2023 to 31 December 2026, related to the payment date. San
+    Francisco''s lines and Chicago''s 2024 year-only aggregates carry no date, so use fiscal_year for whole-year comparisons
+    and this table for months and days.'
+  fields:
+  - name: date
+    expression:
+      sql: date
+    datatype: Date
+    description: Calendar date.
+    dimension:
+      is_time: true
+  - name: year
+    expression:
+      sql: year
+    datatype: Integer
+    description: Calendar year, for example 2026.
+    dimension:
+      is_time: true
+  - name: quarter
+    expression:
+      sql: quarter
+    datatype: String
+    description: Quarter of the year as text, Q1 to Q4.
+    dimension:
+      is_time: true
+  - name: quarter_number
+    expression:
+      sql: quarter_number
+    datatype: Integer
+    description: Quarter of the year as a number, 1 to 4.
+    dimension:
+      is_time: true
+  - name: year_quarter
+    expression:
+      sql: year_quarter
+    datatype: String
+    description: Year and quarter, for example 2026 Q3.
+    dimension:
+      is_time: true
+  - name: year_quarter_number
+    expression:
+      sql: year_quarter_number
+    datatype: Integer
+    description: 'Sort key for year_quarter: year times 10 plus quarter.'
+    dimension:
+      is_time: true
+  - name: month
+    expression:
+      sql: month
+    datatype: String
+    description: Full month name, January to December.
+    dimension:
+      is_time: true
+  - name: month_short
+    expression:
+      sql: month_short
+    datatype: String
+    description: Abbreviated month name, Jan to Dec.
+    dimension:
+      is_time: true
+  - name: month_number
+    expression:
+      sql: month_number
+    datatype: Integer
+    description: Month of the year as a number, 1 to 12.
+    dimension:
+      is_time: true
+  - name: year_month
+    expression:
+      sql: year_month
+    datatype: String
+    description: Year and month as YYYY-MM.
+    dimension:
+      is_time: true
+  - name: year_month_sort
+    expression:
+      sql: year_month_sort
+    datatype: Integer
+    description: 'Sort key for year_month: year times 100 plus month.'
+    dimension:
+      is_time: true
+  - name: month_start
+    expression:
+      sql: month_start
+    datatype: Date
+    description: First day of the month the date falls in.
+    dimension:
+      is_time: true
+- name: vendor
+  source: vendor
+  primary_key:
+  - vendor_key
+  description: Payees by the data factory's normalized vendor key (deterministic, no fuzzy matching, a short hand-checked
+    alias list), so one company joins across cities; plus (no payee) as key 0. Subsidiaries stay apart, and names some systems
+    cut at about 30 characters can split one company in two. In the public data every payee the publisher marked as a possible
+    individual is redacted into the one payee REDACTED_POSSIBLE_INDIVIDUAL.
+  fields:
+  - name: vendor_key
+    expression:
+      sql: vendor_key
+    datatype: Integer
+    description: Integer surrogate key; 0 is (no payee).
+    dimension:
+      is_time: false
+  - name: vendor
+    expression:
+      sql: vendor
+    datatype: String
+    description: Normalized payee name, for example MOTOROLA SOLUTIONS.
+    dimension:
+      is_time: false
+  - name: pass_through
+    expression:
+      sql: pass_through
+    datatype: Boolean
+    description: True when the name matches the pass-through list (banks, trusts, pension and health plans, payroll, treasurers,
+      other governments named STATE OF or COUNTY OF); such payees are left out of vendor spending.
+    dimension:
+      is_time: false
+  - name: cities_paid
+    expression:
+      sql: cities_paid
+    datatype: Integer
+    description: How many of the eight cities paid this payee as vendor spending, over both years. The redacted payee counts
+      every city that has a redacted line.
+    dimension:
+      is_time: false
+- name: department
+  source: department
+  primary_key:
+  - department_key
+  description: 'Department or division as each city publishes it, one row per city and department. Not comparable across cities:
+    use function for that. Chicago leaves it blank on about 58% of dollars ((blank)); Kansas City publishes cost-centre names.'
+  fields:
+  - name: department_key
+    expression:
+      sql: department_key
+    datatype: Integer
+    description: Integer surrogate key.
+    dimension:
+      is_time: false
+  - name: department
+    expression:
+      sql: department
+    datatype: String
+    description: Department as published, or (blank).
+    dimension:
+      is_time: false
+  - name: department_city
+    expression:
+      sql: department_city
+    datatype: String
+    description: 'City key the department belongs to. Descriptive only: filter cities through city.'
+    dimension:
+      is_time: false
+- name: function
+  source: function
+  primary_key:
+  - function
+  description: The common functions of the data factory's crosswalk (department rules, then fund rules, then vendor rules
+    for Chicago's blank-department payments; first match wins), with the annual-financial-report line each maps to in the
+    city-finances data. A checkbook function is who got paid for that function's work, not what the function costs.
+  fields:
+  - name: function
+    expression:
+      sql: function
+    datatype: String
+    description: Function code as stored on the payments, for example public_safety.
+    dimension:
+      is_time: false
+  - name: function_label
+    expression:
+      sql: function_label
+    datatype: String
+    description: Display label.
+    dimension:
+      is_time: false
+  - name: acfr_line
+    expression:
+      sql: acfr_line
+    datatype: String
+    description: The annual-financial-report expense figure this function maps to in the city-finances data, or none.
+    dimension:
+      is_time: false
+relationships:
+- name: fact_payment_to_date
+  from: fact_payment
+  to: date
+  from_columns:
+  - payment_date
+  to_columns:
+  - date
+- name: fact_payment_to_city
+  from: fact_payment
+  to: city
+  from_columns:
+  - city
+  to_columns:
+  - city
+- name: fact_payment_to_fiscal_year
+  from: fact_payment
+  to: fiscal_year
+  from_columns:
+  - fiscal_year
+  to_columns:
+  - fiscal_year
+- name: fact_payment_to_vendor
+  from: fact_payment
+  to: vendor
+  from_columns:
+  - vendor_key
+  to_columns:
+  - vendor_key
+- name: fact_payment_to_department
+  from: fact_payment
+  to: department
+  from_columns:
+  - department_key
+  to_columns:
+  - department_key
+- name: fact_payment_to_function
+  from: fact_payment
+  to: function
+  from_columns:
+  - function
+  to_columns:
+  - function
+metrics:
+- name: spending
+  expression:
+    sql: SUM(fact_payment.amount)
+  datatype: Decimal
+  description: 'Net dollars paid out, reversals included. A checkbook is cash to outside payees: no payroll, but capital outlay,
+    debt principal and pass-throughs to pension funds, health plans and other governments are in. Use it for who gets paid,
+    not what a function costs.'
+- name: payment_lines
+  expression:
+    sql: COUNT(*)
+  datatype: Integer
+  description: Payment lines. Grain differs by city (Austin repeats identical accounting lines; Chicago 2024 has year-only
+    aggregates), so compare dollars, not line counts.
+- name: reversals
+  expression:
+    sql: SUM(fact_payment.amount) FILTER (WHERE fact_payment.amount < 0)
+  datatype: Decimal
+  description: Sum of negative lines (reversals, refunds, voids). Kansas City about -$180M a year.
+- name: unmapped_share
+  expression:
+    sql: COALESCE(SUM(ABS(fact_payment.amount)) FILTER (WHERE fact_payment.function = 'unmapped'), 0) / NULLIF(SUM(ABS(fact_payment.amount)),
+      0)
+  datatype: Decimal
+  description: Share of absolute dollars the crosswalk could not place in a function (Chicago 19-23%, others under 5%).
+- name: spending_per_resident
+  expression:
+    sql: CASE WHEN COUNT(DISTINCT fact_payment.city) = 1 THEN SUM(fact_payment.amount) / NULLIF(MAX(city.population), 0) END
+  datatype: Decimal
+  description: 'Spending divided by the city''s Census Vintage 2024 population; blank unless one city is in view. Not annualized:
+    two fiscal years in view means a two-year figure. The original blanks it unless one city is filtered; this checks that
+    one city has payments in view, which is the closest OSI can say.'
+- name: vendor_spending
+  expression:
+    sql: SUM(fact_payment.amount) FILTER (WHERE fact_payment.vendor_spend = 1)
+  datatype: Decimal
+  description: 'Spending to outside payees: leaves out the benefits, debt and non-departmental function and the pass-through
+    payee list (vendor.pass_through). Other governments (housing authorities, school districts, transit agencies) are still
+    in, and some title companies, a health plan and federal agencies slip past the list.'
+- name: payees
+  expression:
+    sql: COUNT(DISTINCT fact_payment.vendor_key) FILTER (WHERE fact_payment.vendor_spend = 1)
+  datatype: Integer
+  description: Distinct normalized payees with vendor spending. All redacted payees count as one.
+- name: cities_paying
+  expression:
+    sql: COUNT(DISTINCT fact_payment.city) FILTER (WHERE fact_payment.vendor_spend = 1)
+  datatype: Integer
+  description: 'Cities with vendor spending in view: with one payee in view, how many cities paid it.'
+- name: multi_city_vendors
+  expression:
+    sql: COUNT(DISTINCT fact_payment.vendor_key) FILTER (WHERE fact_payment.vendor_spend = 1 AND vendor.cities_paid >= 3)
+  datatype: Integer
+  description: Payees paid by three or more of the eight cities over both years (vendor.cities_paid), a count only the joined
+    data can make. The redacted payee is one of them.
+- name: multi_city_vendor_spending
+  expression:
+    sql: SUM(fact_payment.amount) FILTER (WHERE fact_payment.vendor_spend = 1 AND vendor.cities_paid >= 3)
+  datatype: Decimal
+  description: Vendor spending to payees paid by three or more cities.
+- name: multi_city_vendor_share
+  expression:
+    sql: SUM(fact_payment.amount) FILTER (WHERE fact_payment.vendor_spend = 1 AND vendor.cities_paid >= 3) / NULLIF(SUM(fact_payment.amount)
+      FILTER (WHERE fact_payment.vendor_spend = 1), 0)
+  datatype: Decimal
+  description: Multi-city vendor spending over vendor spending.

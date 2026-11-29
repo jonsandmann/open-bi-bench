@@ -1,0 +1,43 @@
+{
+ "id": "restaurant-inspections-01",
+ "model": "restaurant-inspections",
+ "split": "dev",
+ "question": "How many restaurant inspections of every type, across all ten jurisdictions, took place in calendar year 2025?",
+ "format": "One number: inspections (a count).",
+ "columns": [
+  "inspections"
+ ],
+ "column_types": [
+  "count"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Every inspection of every type in all ten jurisdictions, calendar 2025 (Austin included)",
+   "sql": "SELECT count(*) AS inspections FROM fact_inspection f JOIN date d ON d.date = f.inspection_date WHERE d.year = 2025",
+   "rows": [
+    [
+     170626
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Routine inspections only (wrong: the question means every type)",
+   "sql": "SELECT count(*) AS inspections FROM fact_inspection f JOIN date d ON d.date = f.inspection_date WHERE d.year = 2025 AND f.inspection_type_key = 'routine'",
+   "rows": [
+    [
+     135488
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "filter"
+ ],
+ "tier": 1,
+ "notes": "Every row of the inspections table dated in calendar 2025, all inspection types, all ten jurisdictions (Austin included: its inspections are real even though it publishes no violations).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

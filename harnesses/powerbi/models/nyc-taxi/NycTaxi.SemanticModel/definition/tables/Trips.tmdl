@@ -1,0 +1,517 @@
+table Trips
+
+	measure Trips = COUNTROWS ( Trips )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure Passengers = SUM ( Trips[Passenger Count] )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Avg Passengers per Trip' =
+			DIVIDE (
+				[Passengers],
+				CALCULATE ( [Trips], KEEPFILTERS ( NOT ISBLANK ( Trips[Passenger Count] ) ) )
+			)
+		formatString: #,0.00
+		displayFolder: Volume
+
+	measure 'Trips per Day' = DIVIDE ( [Trips], DISTINCTCOUNT ( Trips[Pickup Date] ) )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Total Miles' = SUM ( Trips[Trip Miles] )
+		formatString: #,0
+		displayFolder: Distance and Time
+
+	measure 'Avg Miles per Trip' = DIVIDE ( [Total Miles], [Trips] )
+		formatString: #,0.00
+		displayFolder: Distance and Time
+
+	measure 'Trip Hours' = DIVIDE ( SUM ( Trips[Trip Minutes] ), 60 )
+		formatString: #,0
+		displayFolder: Distance and Time
+
+	measure 'Avg Trip Minutes' = DIVIDE ( SUM ( Trips[Trip Minutes] ), [Trips] )
+		formatString: #,0.0
+		displayFolder: Distance and Time
+
+	measure 'Avg Speed (mph)' =
+			CALCULATE (
+				DIVIDE ( SUM ( Trips[Trip Miles] ) * 60, SUM ( Trips[Trip Minutes] ) ),
+				KEEPFILTERS ( Trips[Trip Miles] >= 0.1 && Trips[Trip Miles] <= 200 ),
+				KEEPFILTERS ( Trips[Trip Minutes] >= 1 && Trips[Trip Minutes] <= 300 )
+			)
+		formatString: #,0.0
+		displayFolder: Distance and Time
+
+	measure 'Fare Revenue' = SUM ( Trips[Fare Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Revenue
+
+	measure Tips = SUM ( Trips[Tip Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Revenue
+
+	measure Tolls = SUM ( Trips[Tolls Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Revenue
+
+	measure 'Taxes and Surcharges' =
+			SUM ( Trips[Extra Amount] )
+				+ SUM ( Trips[MTA Tax] )
+				+ SUM ( Trips[Improvement Surcharge] )
+				+ SUM ( Trips[Congestion Surcharge] )
+				+ SUM ( Trips[Airport Fee] )
+				+ SUM ( Trips[CBD Congestion Fee] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Revenue
+
+	measure 'CBD Congestion Fees' = SUM ( Trips[CBD Congestion Fee] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Revenue
+
+	measure 'Total Revenue' = SUM ( Trips[Total Amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Revenue
+
+	measure 'Avg Fare per Trip' = DIVIDE ( [Fare Revenue], [Trips] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Revenue
+
+	measure 'Avg Revenue per Trip' = DIVIDE ( [Total Revenue], [Trips] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Revenue
+
+	measure 'Fare per Mile' = DIVIDE ( [Fare Revenue], [Total Miles] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Revenue
+
+	measure 'Card Trips' = CALCULATE ( [Trips], KEEPFILTERS ( 'Payment Type'[Payment Type ID] = 1 ) )
+		formatString: #,0
+		displayFolder: Tipping
+
+	measure 'Card Payment %' = DIVIDE ( [Card Trips], [Trips] )
+		formatString: 0.0%
+		displayFolder: Tipping
+
+	measure 'Card Tips' = CALCULATE ( [Tips], KEEPFILTERS ( 'Payment Type'[Payment Type ID] = 1 ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Tipping
+
+	measure 'Card Tip Rate %' =
+			DIVIDE (
+				[Card Tips],
+				CALCULATE ( [Fare Revenue], KEEPFILTERS ( 'Payment Type'[Payment Type ID] = 1 ) )
+			)
+		formatString: 0.0%
+		displayFolder: Tipping
+
+	measure 'Avg Tip per Card Trip' = DIVIDE ( [Card Tips], [Card Trips] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Tipping
+
+	measure 'Airport Pickups' = CALCULATE ( [Trips], KEEPFILTERS ( 'Pickup Zone'[Pickup Location ID] IN { 1, 132, 138 } ) )
+		formatString: #,0
+		displayFolder: Mix
+
+	measure 'Airport Pickup %' = DIVIDE ( [Airport Pickups], [Trips] )
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'CBD Zone Trips' = CALCULATE ( [Trips], KEEPFILTERS ( Trips[CBD Congestion Fee] > 0 ) )
+		formatString: #,0
+		displayFolder: Mix
+
+	measure 'CBD Zone Trip %' = DIVIDE ( [CBD Zone Trips], [Trips] )
+		formatString: 0.0%
+		displayFolder: Mix
+
+	measure 'Last Trip Date' = CALCULATE ( MAX ( Trips[Pickup Date] ), REMOVEFILTERS () )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Helpers
+
+	measure 'Trips YTD' =
+			IF (
+				MIN ( 'Date'[Date] ) <= [Last Trip Date],
+				CALCULATE ( [Trips], DATESYTD ( 'Date'[Date] ) )
+			)
+		formatString: #,0
+		displayFolder: Time Intelligence\Trips
+
+	measure 'Trips PY' =
+			CALCULATE (
+				[Trips],
+				CALCULATETABLE ( DATEADD ( 'Date'[Date], -1, YEAR ), 'Date'[Through Last Trip Date] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Time Intelligence\Trips
+
+	measure 'Trips PY YTD' =
+			CALCULATE (
+				[Trips YTD],
+				CALCULATETABLE ( DATEADD ( 'Date'[Date], -1, YEAR ), 'Date'[Through Last Trip Date] = TRUE )
+			)
+		formatString: #,0
+		displayFolder: Time Intelligence\Trips
+
+	measure 'Trips YoY' =
+			VAR CurrentValue = [Trips]
+			VAR PriorValue = [Trips PY]
+			RETURN
+				IF ( NOT ISBLANK ( CurrentValue ) && NOT ISBLANK ( PriorValue ), CurrentValue - PriorValue )
+		formatString: +#,0;-#,0;0
+		displayFolder: Time Intelligence\Trips
+
+	measure 'Trips YoY %' = DIVIDE ( [Trips YoY], [Trips PY] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence\Trips
+
+	measure 'Trips YTD YoY %' = DIVIDE ( [Trips YTD] - [Trips PY YTD], [Trips PY YTD] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence\Trips
+
+	measure 'Total Revenue YTD' =
+			IF (
+				MIN ( 'Date'[Date] ) <= [Last Trip Date],
+				CALCULATE ( [Total Revenue], DATESYTD ( 'Date'[Date] ) )
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time Intelligence\Revenue
+
+	measure 'Total Revenue PY' =
+			CALCULATE (
+				[Total Revenue],
+				CALCULATETABLE ( DATEADD ( 'Date'[Date], -1, YEAR ), 'Date'[Through Last Trip Date] = TRUE )
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time Intelligence\Revenue
+
+	measure 'Total Revenue PY YTD' =
+			CALCULATE (
+				[Total Revenue YTD],
+				CALCULATETABLE ( DATEADD ( 'Date'[Date], -1, YEAR ), 'Date'[Through Last Trip Date] = TRUE )
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Time Intelligence\Revenue
+
+	measure 'Total Revenue YoY' =
+			VAR CurrentValue = [Total Revenue]
+			VAR PriorValue = [Total Revenue PY]
+			RETURN
+				IF ( NOT ISBLANK ( CurrentValue ) && NOT ISBLANK ( PriorValue ), CurrentValue - PriorValue )
+		formatString: +\$#,0;-\$#,0;\$0
+		displayFolder: Time Intelligence\Revenue
+
+	measure 'Total Revenue YoY %' = DIVIDE ( [Total Revenue YoY], [Total Revenue PY] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence\Revenue
+
+	measure 'Total Revenue YTD YoY %' = DIVIDE ( [Total Revenue YTD] - [Total Revenue PY YTD], [Total Revenue PY YTD] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence\Revenue
+
+	measure 'Avg Fare per Trip PY' =
+			CALCULATE (
+				[Avg Fare per Trip],
+				CALCULATETABLE ( DATEADD ( 'Date'[Date], -1, YEAR ), 'Date'[Through Last Trip Date] = TRUE )
+			)
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		displayFolder: Time Intelligence\Fares
+
+	measure 'Avg Fare per Trip YoY %' =
+			VAR PriorValue = [Avg Fare per Trip PY]
+			RETURN
+				IF ( NOT ISBLANK ( PriorValue ), DIVIDE ( [Avg Fare per Trip] - PriorValue, PriorValue ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Time Intelligence\Fares
+
+	column 'Pickup Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Pickup Date
+
+	column 'Pickup Hour'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Pickup Hour
+
+	column 'Pickup Location ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Pickup Location ID
+
+	column 'Dropoff Location ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Dropoff Location ID
+
+	column 'Vendor ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Vendor ID
+
+	column 'Rate Code ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Rate Code ID
+
+	column 'Payment Type ID'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Payment Type ID
+
+	column 'Passenger Count'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Passenger Count
+
+	column 'Trip Miles'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: Trip Miles
+
+	column 'Trip Minutes'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: Trip Minutes
+
+	column 'Fare Amount'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Fare Amount
+
+	column 'Extra Amount'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Extra Amount
+
+	column 'MTA Tax'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: MTA Tax
+
+	column 'Tip Amount'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Tip Amount
+
+	column 'Tolls Amount'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Tolls Amount
+
+	column 'Improvement Surcharge'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Improvement Surcharge
+
+	column 'Total Amount'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Total Amount
+
+	column 'Congestion Surcharge'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Congestion Surcharge
+
+	column 'Airport Fee'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: Airport Fee
+
+	column 'CBD Congestion Fee'
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		summarizeBy: none
+		sourceColumn: CBD Congestion Fee
+
+	refreshPolicy
+		policyType: basic
+		rollingWindowGranularity: year
+		rollingWindowPeriods: 3
+		incrementalGranularity: month
+		incrementalPeriods: 3
+		sourceExpression =
+			let
+				// One Parquet file per month. RangeStart/RangeEnd pick the files and then the rows,
+				// so each incremental-refresh partition downloads only its own month(s).
+				FirstMonth = Date.StartOfMonth(Date.From(RangeStart)),
+				LastMonth = Date.StartOfMonth(Date.From(RangeEnd - #duration(0, 0, 0, 1))),
+				Months = List.Generate(() => FirstMonth, each _ <= LastMonth, each Date.AddMonths(_, 1)),
+				LoadMonth = (month as date) as table =>
+					let
+						FileName = "yellow_tripdata_" & Date.ToText(month, [Format = "yyyy-MM", Culture = "en-US"]) & ".parquet",
+						// A month the TLC has not published yet answers 403/404: treat it as empty so a rolling
+						// incremental-refresh window that reaches past the latest file still refreshes.
+						Response = Web.Contents(TlcBaseUrl & "trip-data/", [RelativePath = FileName, ManualStatusHandling = {403, 404}]),
+						Published = Value.Metadata(Response)[Response.Status] = 200,
+						Raw = if Published then Parquet.Document(Binary.Buffer(Response)) else #table({}, {}),
+						// Column casing differs between years (Airport_fee vs airport_fee); cbd_congestion_fee starts in 2025.
+						Lowered = Table.TransformColumnNames(Raw, Text.Lower),
+						Selected = Table.SelectColumns(
+							Lowered,
+							{"vendorid", "tpep_pickup_datetime", "tpep_dropoff_datetime", "passenger_count", "trip_distance",
+							 "ratecodeid", "pulocationid", "dolocationid", "payment_type", "fare_amount", "extra", "mta_tax",
+							 "tip_amount", "tolls_amount", "improvement_surcharge", "total_amount", "congestion_surcharge",
+							 "airport_fee", "cbd_congestion_fee"},
+							MissingField.UseNull
+						)
+					in
+						Selected,
+				Combined = Table.Combine(List.Transform(Months, LoadMonth)),
+				// Files contain a few stray trips outside their month; the range filter also defines partition boundaries.
+				InRange = Table.SelectRows(Combined, each [tpep_pickup_datetime] >= RangeStart and [tpep_pickup_datetime] < RangeEnd),
+				WithDate = Table.AddColumn(InRange, "Pickup Date", each Date.From([tpep_pickup_datetime]), type date),
+				WithHour = Table.AddColumn(WithDate, "Pickup Hour", each Time.Hour([tpep_pickup_datetime]), Int64.Type),
+				WithMinutes = Table.AddColumn(
+					WithHour,
+					"Trip Minutes",
+					each Number.Round(Duration.TotalMinutes([tpep_dropoff_datetime] - [tpep_pickup_datetime]), 2),
+					Currency.Type
+				),
+				// Null rate codes (trips from Flex Fare / app bookings) map to 99 = Null/unknown per the TLC data dictionary.
+				RateCodeFilled = Table.ReplaceValue(WithMinutes, null, 99, Replacer.ReplaceValue, {"ratecodeid"}),
+				ZeroFees = Table.ReplaceValue(RateCodeFilled, null, 0, Replacer.ReplaceValue, {"congestion_surcharge", "airport_fee", "cbd_congestion_fee"}),
+				Removed = Table.RemoveColumns(ZeroFees, {"tpep_pickup_datetime", "tpep_dropoff_datetime"}),
+				Renamed = Table.RenameColumns(
+					Removed,
+					{{"vendorid", "Vendor ID"}, {"passenger_count", "Passenger Count"}, {"trip_distance", "Trip Miles"},
+					 {"ratecodeid", "Rate Code ID"}, {"pulocationid", "Pickup Location ID"}, {"dolocationid", "Dropoff Location ID"},
+					 {"payment_type", "Payment Type ID"}, {"fare_amount", "Fare Amount"}, {"extra", "Extra Amount"},
+					 {"mta_tax", "MTA Tax"}, {"tip_amount", "Tip Amount"}, {"tolls_amount", "Tolls Amount"},
+					 {"improvement_surcharge", "Improvement Surcharge"}, {"total_amount", "Total Amount"},
+					 {"congestion_surcharge", "Congestion Surcharge"}, {"airport_fee", "Airport Fee"},
+					 {"cbd_congestion_fee", "CBD Congestion Fee"}}
+				),
+				Typed = Table.TransformColumnTypes(
+					Renamed,
+					{{"Vendor ID", Int64.Type}, {"Passenger Count", Int64.Type}, {"Trip Miles", Currency.Type},
+					 {"Rate Code ID", Int64.Type}, {"Pickup Location ID", Int64.Type}, {"Dropoff Location ID", Int64.Type},
+					 {"Payment Type ID", Int64.Type}, {"Fare Amount", Currency.Type}, {"Extra Amount", Currency.Type},
+					 {"MTA Tax", Currency.Type}, {"Tip Amount", Currency.Type}, {"Tolls Amount", Currency.Type},
+					 {"Improvement Surcharge", Currency.Type}, {"Total Amount", Currency.Type},
+					 {"Congestion Surcharge", Currency.Type}, {"Airport Fee", Currency.Type}, {"CBD Congestion Fee", Currency.Type}}
+				)
+			in
+				Typed
+
+	partition Trips = m
+		mode: import
+		source =
+			let
+				// One Parquet file per month. RangeStart/RangeEnd pick the files and then the rows,
+				// so each incremental-refresh partition downloads only its own month(s).
+				FirstMonth = Date.StartOfMonth(Date.From(RangeStart)),
+				LastMonth = Date.StartOfMonth(Date.From(RangeEnd - #duration(0, 0, 0, 1))),
+				Months = List.Generate(() => FirstMonth, each _ <= LastMonth, each Date.AddMonths(_, 1)),
+				LoadMonth = (month as date) as table =>
+					let
+						FileName = "yellow_tripdata_" & Date.ToText(month, [Format = "yyyy-MM", Culture = "en-US"]) & ".parquet",
+						// A month the TLC has not published yet answers 403/404: treat it as empty so a rolling
+						// incremental-refresh window that reaches past the latest file still refreshes.
+						Response = Web.Contents(TlcBaseUrl & "trip-data/", [RelativePath = FileName, ManualStatusHandling = {403, 404}]),
+						Published = Value.Metadata(Response)[Response.Status] = 200,
+						Raw = if Published then Parquet.Document(Binary.Buffer(Response)) else #table({}, {}),
+						// Column casing differs between years (Airport_fee vs airport_fee); cbd_congestion_fee starts in 2025.
+						Lowered = Table.TransformColumnNames(Raw, Text.Lower),
+						Selected = Table.SelectColumns(
+							Lowered,
+							{"vendorid", "tpep_pickup_datetime", "tpep_dropoff_datetime", "passenger_count", "trip_distance",
+							 "ratecodeid", "pulocationid", "dolocationid", "payment_type", "fare_amount", "extra", "mta_tax",
+							 "tip_amount", "tolls_amount", "improvement_surcharge", "total_amount", "congestion_surcharge",
+							 "airport_fee", "cbd_congestion_fee"},
+							MissingField.UseNull
+						)
+					in
+						Selected,
+				Combined = Table.Combine(List.Transform(Months, LoadMonth)),
+				// Files contain a few stray trips outside their month; the range filter also defines partition boundaries.
+				InRange = Table.SelectRows(Combined, each [tpep_pickup_datetime] >= RangeStart and [tpep_pickup_datetime] < RangeEnd),
+				WithDate = Table.AddColumn(InRange, "Pickup Date", each Date.From([tpep_pickup_datetime]), type date),
+				WithHour = Table.AddColumn(WithDate, "Pickup Hour", each Time.Hour([tpep_pickup_datetime]), Int64.Type),
+				WithMinutes = Table.AddColumn(
+					WithHour,
+					"Trip Minutes",
+					each Number.Round(Duration.TotalMinutes([tpep_dropoff_datetime] - [tpep_pickup_datetime]), 2),
+					Currency.Type
+				),
+				// Null rate codes (trips from Flex Fare / app bookings) map to 99 = Null/unknown per the TLC data dictionary.
+				RateCodeFilled = Table.ReplaceValue(WithMinutes, null, 99, Replacer.ReplaceValue, {"ratecodeid"}),
+				ZeroFees = Table.ReplaceValue(RateCodeFilled, null, 0, Replacer.ReplaceValue, {"congestion_surcharge", "airport_fee", "cbd_congestion_fee"}),
+				Removed = Table.RemoveColumns(ZeroFees, {"tpep_pickup_datetime", "tpep_dropoff_datetime"}),
+				Renamed = Table.RenameColumns(
+					Removed,
+					{{"vendorid", "Vendor ID"}, {"passenger_count", "Passenger Count"}, {"trip_distance", "Trip Miles"},
+					 {"ratecodeid", "Rate Code ID"}, {"pulocationid", "Pickup Location ID"}, {"dolocationid", "Dropoff Location ID"},
+					 {"payment_type", "Payment Type ID"}, {"fare_amount", "Fare Amount"}, {"extra", "Extra Amount"},
+					 {"mta_tax", "MTA Tax"}, {"tip_amount", "Tip Amount"}, {"tolls_amount", "Tolls Amount"},
+					 {"improvement_surcharge", "Improvement Surcharge"}, {"total_amount", "Total Amount"},
+					 {"congestion_surcharge", "Congestion Surcharge"}, {"airport_fee", "Airport Fee"},
+					 {"cbd_congestion_fee", "CBD Congestion Fee"}}
+				),
+				Typed = Table.TransformColumnTypes(
+					Renamed,
+					{{"Vendor ID", Int64.Type}, {"Passenger Count", Int64.Type}, {"Trip Miles", Currency.Type},
+					 {"Rate Code ID", Int64.Type}, {"Pickup Location ID", Int64.Type}, {"Dropoff Location ID", Int64.Type},
+					 {"Payment Type ID", Int64.Type}, {"Fare Amount", Currency.Type}, {"Extra Amount", Currency.Type},
+					 {"MTA Tax", Currency.Type}, {"Tip Amount", Currency.Type}, {"Tolls Amount", Currency.Type},
+					 {"Improvement Surcharge", Currency.Type}, {"Total Amount", Currency.Type},
+					 {"Congestion Surcharge", Currency.Type}, {"Airport Fee", Currency.Type}, {"CBD Congestion Fee", Currency.Type}}
+				)
+			in
+				Typed

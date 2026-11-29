@@ -1,0 +1,38 @@
+table 'Violation Code'
+
+	column 'Violation Code Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Violation Code Key
+
+	column 'Code Jurisdiction'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code Jurisdiction
+
+	column Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code
+
+	column 'Code Description'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code Description
+
+	partition 'Violation Code' = m
+		mode: import
+		source =
+				let
+					Raw = Table.SelectColumns(Parquet.Document(InspectionFiles{[Name = "violations.parquet"]}[Content]), {"source", "code", "description"}),
+					Grouped = Table.Group(Raw, {"source", "code"}, {{"Description", each List.First(List.RemoveNulls([description])), type nullable text}}),
+					Keyed = Table.AddColumn(Grouped, "Violation Code Key", each [source] & "|" & (if [code] = null then "" else [code]), type text),
+					Shaped = Table.FromColumns({
+						Keyed[Violation Code Key], Keyed[source],
+						List.Transform(Keyed[code], each if _ = null then "(no code)" else _),
+						List.Transform(Keyed[Description], each if _ = null then null else Text.Start(_, 300))
+					}, type table [Violation Code Key = text, Code Jurisdiction = text, Code = text, Code Description = nullable text])
+				in
+					Shaped

@@ -1,0 +1,267 @@
+{
+ "id": "nasa-firms-02-n",
+ "model": "nasa-firms",
+ "split": "dev",
+ "question": "How did NOAA-20's fire detections each month of 2025 compare with the same month a year before?",
+ "format": "Answer columns, in order: year_month (as `2025-01`), detections, detections_prior_year, yoy_change (the change as a fraction of the 2024 count, 0.25 = +25%).",
+ "columns": [
+  "year_month",
+  "detections",
+  "detections_prior_year",
+  "yoy_change"
+ ],
+ "column_types": [
+  "text",
+  "count",
+  "count",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "VIIRS NOAA-20 detections per 2025 month, the same month of 2024, and the change over 2024",
+   "sql": "WITH m AS (SELECT * FROM date WHERE year = 2025 AND day(date) = 1),\nc AS (SELECT d.year, d.month_number, count(*) AS n FROM fact_detection f JOIN date d ON d.date = f.acq_date\n      WHERE f.source = 'VIIRS NOAA-20' GROUP BY 1, 2)\nSELECT m.year_month, c25.n AS detections, c24.n AS detections_prior_year,\n       (c25.n - c24.n) * 1.0 / nullif(c24.n, 0) AS yoy_change\nFROM m LEFT JOIN c c25 ON c25.year = 2025 AND c25.month_number = m.month_number\n       LEFT JOIN c c24 ON c24.year = 2024 AND c24.month_number = m.month_number\nORDER BY 1",
+   "rows": [
+    [
+     "2025-01",
+     91,
+     55,
+     0.6545454545454545
+    ],
+    [
+     "2025-02",
+     23,
+     137,
+     -0.8321167883211679
+    ],
+    [
+     "2025-03",
+     211,
+     81,
+     1.6049382716049383
+    ],
+    [
+     "2025-04",
+     222,
+     160,
+     0.3875
+    ],
+    [
+     "2025-05",
+     120,
+     66,
+     0.8181818181818182
+    ],
+    [
+     "2025-06",
+     106,
+     66,
+     0.6060606060606061
+    ],
+    [
+     "2025-07",
+     2060,
+     128,
+     15.09375
+    ],
+    [
+     "2025-08",
+     10036,
+     699,
+     13.357653791130186
+    ],
+    [
+     "2025-09",
+     630,
+     10340,
+     -0.9390715667311412
+    ],
+    [
+     "2025-10",
+     223,
+     65,
+     2.4307692307692306
+    ],
+    [
+     "2025-11",
+     112,
+     106,
+     0.05660377358490566
+    ],
+    [
+     "2025-12",
+     28,
+     107,
+     -0.7383177570093458
+    ]
+   ]
+  }
+ ],
+ "traps": [
+  {
+   "reading": "Each month against the month before it (wrong: the question asks for the same month a year earlier)",
+   "sql": "WITH c AS (SELECT d.month_start, count(*) AS n FROM fact_detection f JOIN date d ON d.date = f.acq_date\n      WHERE f.source = 'VIIRS NOAA-20' GROUP BY 1),\ns AS (SELECT strftime(month_start, '%Y-%m') AS year_month, month_start, n, lag(n) OVER (ORDER BY month_start) AS prev FROM c)\nSELECT year_month, n AS detections, prev AS detections_prior_year, (n - prev) * 1.0 / nullif(prev, 0) AS yoy_change\nFROM s WHERE year(month_start) = 2025 ORDER BY 1",
+   "rows": [
+    [
+     "2025-01",
+     91,
+     107,
+     -0.14953271028037382
+    ],
+    [
+     "2025-02",
+     23,
+     91,
+     -0.7472527472527473
+    ],
+    [
+     "2025-03",
+     211,
+     23,
+     8.173913043478262
+    ],
+    [
+     "2025-04",
+     222,
+     211,
+     0.052132701421800945
+    ],
+    [
+     "2025-05",
+     120,
+     222,
+     -0.4594594594594595
+    ],
+    [
+     "2025-06",
+     106,
+     120,
+     -0.11666666666666667
+    ],
+    [
+     "2025-07",
+     2060,
+     106,
+     18.433962264150942
+    ],
+    [
+     "2025-08",
+     10036,
+     2060,
+     3.8718446601941747
+    ],
+    [
+     "2025-09",
+     630,
+     10036,
+     -0.9372259864487844
+    ],
+    [
+     "2025-10",
+     223,
+     630,
+     -0.6460317460317461
+    ],
+    [
+     "2025-11",
+     112,
+     223,
+     -0.4977578475336323
+    ],
+    [
+     "2025-12",
+     28,
+     112,
+     -0.75
+    ]
+   ]
+  },
+  {
+   "reading": "All three products added (wrong: the same fires seen two or three times)",
+   "sql": "WITH m AS (SELECT * FROM date WHERE year = 2025 AND day(date) = 1),\nc AS (SELECT d.year, d.month_number, count(*) AS n FROM fact_detection f JOIN date d ON d.date = f.acq_date\n      WHERE TRUE GROUP BY 1, 2)\nSELECT m.year_month, c25.n AS detections, c24.n AS detections_prior_year,\n       (c25.n - c24.n) * 1.0 / nullif(c24.n, 0) AS yoy_change\nFROM m LEFT JOIN c c25 ON c25.year = 2025 AND c25.month_number = m.month_number\n       LEFT JOIN c c24 ON c24.year = 2024 AND c24.month_number = m.month_number\nORDER BY 1",
+   "rows": [
+    [
+     "2025-01",
+     188,
+     154,
+     0.22077922077922077
+    ],
+    [
+     "2025-02",
+     57,
+     307,
+     -0.8143322475570033
+    ],
+    [
+     "2025-03",
+     562,
+     185,
+     2.037837837837838
+    ],
+    [
+     "2025-04",
+     449,
+     351,
+     0.2792022792022792
+    ],
+    [
+     "2025-05",
+     244,
+     127,
+     0.9212598425196851
+    ],
+    [
+     "2025-06",
+     248,
+     155,
+     0.6
+    ],
+    [
+     "2025-07",
+     4714,
+     255,
+     17.48627450980392
+    ],
+    [
+     "2025-08",
+     23744,
+     1715,
+     12.844897959183674
+    ],
+    [
+     "2025-09",
+     1301,
+     23396,
+     -0.9443922037955206
+    ],
+    [
+     "2025-10",
+     505,
+     175,
+     1.8857142857142857
+    ],
+    [
+     "2025-11",
+     269,
+     219,
+     0.228310502283105
+    ],
+    [
+     "2025-12",
+     48,
+     200,
+     -0.76
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "yoy",
+  "group-by"
+ ],
+ "tier": 3,
+ "notes": "Data: NASA FIRMS country yearly files for Portugal, 2024 and 2025, three products (VIIRS NOAA-20, VIIRS S-NPP, MODIS on Terra and Aqua), 59,568 detections. A detection is one satellite pixel on one overpass, not a fire: the three products see the same fires, so their detections are never added. Dates are the UTC acquisition date. The year-over-year change is (2025 count - 2024 count) / 2024 count for the same calendar month, as a fraction.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

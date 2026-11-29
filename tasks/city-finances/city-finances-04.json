@@ -1,0 +1,109 @@
+{
+ "id": "city-finances-04",
+ "model": "city-finances",
+ "split": "dev",
+ "question": "For fiscal year 2025 (the fiscal year ending in calendar 2025), which cities' total expenses grew by more than 10% over their fiscal year 2024 total expenses? Leave out Charlotte, NC.",
+ "format": "Columns, in order: city (as 'Bellevue, WA'), total_expenses (FY2025, dollars), prior_year_expenses (FY2024, dollars), growth (fraction, e.g. 0.12 for 12%).",
+ "columns": [
+  "city",
+  "total_expenses",
+  "prior_year_expenses",
+  "growth"
+ ],
+ "column_types": [
+  "text",
+  "amount",
+  "amount",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Total expenses FY2025 vs FY2024, growth strictly above 10%, Charlotte, NC left out",
+   "sql": "WITH e AS (\n  SELECT c.city, f.city_key, f.year_position, year(f.fiscal_year_end) AS fy, CAST(sum(f.value_usd) AS DOUBLE) AS v\n  FROM fact_figure f JOIN city c USING (city_key) WHERE f.figure_id = 'exp_total' GROUP BY ALL)\nSELECT l.city, l.v AS total_expenses, p.v AS prior_year_expenses, (l.v - p.v) / p.v AS growth\nFROM e l JOIN e p ON p.city_key = l.city_key AND p.fy = 2024\nWHERE l.fy = 2025 AND (l.v - p.v) / p.v > 0.10 AND l.city <> 'Charlotte, NC'",
+   "rows": [
+    [
+     "Louisville, KY",
+     1181450000.0,
+     1034000000.0,
+     0.14260154738878142
+    ],
+    [
+     "Memphis, TN",
+     3421590000.0,
+     3015480000.0,
+     0.13467507660471964
+    ],
+    [
+     "Corpus Christi, TX",
+     919170000.0,
+     758440000.0,
+     0.21192183956542376
+    ],
+    [
+     "Renton, WA",
+     245930000.0,
+     223310000.0,
+     0.10129416506202141
+    ],
+    [
+     "Tulsa, OK",
+     878640000.0,
+     731010000.0,
+     0.20195346164895145
+    ],
+    [
+     "Albuquerque, NM",
+     1566400000.0,
+     1412800000.0,
+     0.1087202718006795
+    ],
+    [
+     "Oklahoma City, OK",
+     1239500000.0,
+     1094870000.0,
+     0.13209787463351813
+    ],
+    [
+     "San Diego, CA",
+     4776420000.0,
+     4204610000.0,
+     0.13599596633219252
+    ],
+    [
+     "Tampa, FL",
+     1410280000.0,
+     1227700000.0,
+     0.1487171133012951
+    ],
+    [
+     "Baltimore, MD",
+     3678950000.0,
+     3299040000.0,
+     0.11515774285852855
+    ],
+    [
+     "Kansas City, MO",
+     2663060000.0,
+     2304640000.0,
+     0.1555210358233824
+    ],
+    [
+     "Kirkland, WA",
+     289890000.0,
+     258540000.0,
+     0.12125783244372244
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "time-intelligence",
+  "prior-period",
+  "measure-filter"
+ ],
+ "tier": 3,
+ "notes": "Data: the public city-finances release (Hugging Face jonsandmann/city-finances, 4,285 rows, 61 cities). Values are whole dollars (USD millions x 1,000,000, rounded). A city's Latest year is its newest fiscal year in the data; Prior is that same report's comparative column. Fiscal year = the calendar year the fiscal year ends in. FY2024 is the comparative column of the FY2025 report. Strict > 0.10 (Renton +10.13% is in). Charlotte is left out by name (written when its units were wrong; fixed in the public data). Differs from the original audited figure because the public release drops Everett WA, Indianapolis and Omaha (their reports came from MSRB EMMA, whose terms forbid redistribution) and adds ten 'next 20' cities (run 5).",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

@@ -1,0 +1,34 @@
+table Vendor
+
+	column 'Vendor Key'
+		dataType: int64
+		isKey
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Vendor Key
+
+	column Vendor
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Vendor
+
+	column 'Pass-Through'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Pass-Through
+
+	column 'Cities Paid'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Cities Paid
+
+	partition Vendor = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(SpendingFiles{[Name = "vendors.parquet"]}[Content]),
+					Renamed = Table.RenameColumns(Raw, {{"vendor_key", "Vendor Key"}, {"vendor", "Vendor"}, {"pass_through", "Pass-Through"}, {"cities_paid", "Cities Paid"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Vendor Key", Int64.Type}, {"Vendor", type text}, {"Pass-Through", type logical}, {"Cities Paid", Int64.Type}})
+				in
+					Typed

@@ -1,0 +1,51 @@
+{
+ "restaurant-inspections-01-n": {
+  "gold_dax": "EVALUATE ROW ( \"inspections\", CALCULATE ( [Inspections], 'Date'[Year] = 2025 ) )",
+  "readings": {
+   "Every inspection of every type in all ten jurisdictions, calendar 2025 (Austin included)": "EVALUATE ROW ( \"inspections\", CALCULATE ( [Inspections], 'Date'[Year] = 2025 ) )"
+  }
+ },
+ "restaurant-inspections-01": {
+  "gold_dax": "EVALUATE ROW ( \"inspections\", CALCULATE ( [Inspections], 'Date'[Year] = 2025 ) )",
+  "readings": {
+   "Every inspection of every type in all ten jurisdictions, calendar 2025 (Austin included)": "EVALUATE ROW ( \"inspections\", CALCULATE ( [Inspections], 'Date'[Year] = 2025 ) )"
+  }
+ },
+ "restaurant-inspections-04-n": {
+  "gold_dax": "EVALUATE SUMMARIZECOLUMNS ( Jurisdiction[Jurisdiction], TREATAS ( { 2025 }, 'Date'[Year] ), TREATAS ( { \"routine\" }, 'Inspection Type'[Inspection Type Key] ), \"inspections_2025\", [Inspections], \"inspections_2024\", [Inspections prior year], \"change\", [Inspections YoY %] )",
+  "readings": {
+   "Routine inspections per jurisdiction, 2025 vs 2024 as loaded, change as a fraction of 2024": "EVALUATE SUMMARIZECOLUMNS ( Jurisdiction[Jurisdiction], TREATAS ( { 2025 }, 'Date'[Year] ), TREATAS ( { \"routine\" }, 'Inspection Type'[Inspection Type Key] ), \"inspections_2025\", [Inspections], \"inspections_2024\", [Inspections prior year], \"change\", [Inspections YoY %] )",
+   "The same counts, change left blank for Montgomery County and Delaware, whose data starts in June and November 2024 (not a like-for-like year)": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Jurisdiction],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    TREATAS ( { \"routine\" }, 'Inspection Type'[Inspection Type Key] ),\n    \"inspections_2025\", [Inspections],\n    \"inspections_2024\", [Inspections prior year],\n    \"change\", IF ( MAX ( Jurisdiction[Data From] ) > DATE ( 2024, 1, 1 ), BLANK (), [Inspections YoY %] )\n)"
+  }
+ },
+ "restaurant-inspections-04": {
+  "gold_dax": "EVALUATE SUMMARIZECOLUMNS ( Jurisdiction[Jurisdiction], TREATAS ( { 2025 }, 'Date'[Year] ), TREATAS ( { \"routine\" }, 'Inspection Type'[Inspection Type Key] ), \"inspections_2025\", [Inspections], \"inspections_2024\", [Inspections prior year], \"change\", [Inspections YoY %] )",
+  "readings": {
+   "Routine inspections per jurisdiction, 2025 vs 2024 as in the data, change as a fraction of 2024": "EVALUATE SUMMARIZECOLUMNS ( Jurisdiction[Jurisdiction], TREATAS ( { 2025 }, 'Date'[Year] ), TREATAS ( { \"routine\" }, 'Inspection Type'[Inspection Type Key] ), \"inspections_2025\", [Inspections], \"inspections_2024\", [Inspections prior year], \"change\", [Inspections YoY %] )"
+  }
+ },
+ "restaurant-inspections-07-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)",
+  "readings": {
+   "Inspections with violation data only (Austin publishes a score, no violations, so it is left out), count and share": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)"
+  }
+ },
+ "restaurant-inspections-07": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)",
+  "readings": {
+   "Inspections with violation data only (Austin publishes a score, no violations, so it is left out), count and share": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)"
+  }
+ },
+ "restaurant-inspections-15-n": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)",
+  "readings": {
+   "Inspections with violation data only (Austin publishes a score, no violations, so it is left out), count and share": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)"
+  }
+ },
+ "restaurant-inspections-15": {
+  "gold_dax": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)",
+  "readings": {
+   "Inspections with violation data only (Austin publishes a score, no violations, so it is left out), count and share": "EVALUATE\nSUMMARIZECOLUMNS (\n    Jurisdiction[Country],\n    TREATAS ( { 2025 }, 'Date'[Year] ),\n    \"inspections_with_no_violation\", CALCULATE ( [Inspections with violation data], KEEPFILTERS ( 'Fact Inspection'[Violation Count] = 0 ) ),\n    \"share\", [Share with no violation]\n)"
+  }
+ }
+}

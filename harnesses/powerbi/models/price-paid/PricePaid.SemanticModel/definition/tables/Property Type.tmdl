@@ -1,0 +1,38 @@
+table 'Property Type'
+
+	column 'Property Type Code'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Property Type Code
+
+	column 'Property Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Property Type
+		sortByColumn: 'Property Type Sort'
+
+	column 'Property Type Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Property Type Sort
+
+	partition 'Property Type' = m
+		mode: import
+		source =
+			let
+				Source = #table(
+					type table [Property Type Code = text, Property Type = text, Property Type Sort = Int64.Type],
+					{
+						{"D", "Detached", 1},
+						{"S", "Semi-detached", 2},
+						{"T", "Terraced", 3},
+						{"F", "Flat or maisonette", 4},
+						{"O", "Other", 5}
+					}
+				)
+			in
+				Source

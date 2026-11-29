@@ -1,0 +1,48 @@
+{
+ "id": "building-permits-04",
+ "model": "building-permits",
+ "split": "dev",
+ "question": "Among permits issued in calendar year 2025, which jurisdictions issued more than 10% of their permits on the same day they were filed? The share is permits whose days from application to issue are exactly 0, over permits that have a days-from-application-to-issue value at all (both dates present); permits without that value count in neither part.",
+ "format": "Columns: jurisdiction (as named in the data, e.g. `Seattle, WA`), same_day_share (a fraction 0..1).",
+ "columns": [
+  "jurisdiction",
+  "same_day_share"
+ ],
+ "column_types": [
+  "text",
+  "fraction"
+ ],
+ "order_matters": false,
+ "strict_blank": false,
+ "answers": [
+  {
+   "reading": "Permits with a span of exactly 0 days over permits with a span, issued in 2025, above 10%",
+   "sql": "SELECT jurisdiction, same_day_share FROM (\n  SELECT f.jurisdiction, count(*) FILTER (WHERE f.days_apply_to_issue = 0) * 1.0 / count(f.days_apply_to_issue) AS same_day_share\n  FROM fact_permit f JOIN issue_date d ON d.date = f.issued_date WHERE d.year = 2025 GROUP BY 1 HAVING count(f.days_apply_to_issue) > 0) WHERE same_day_share > 0.10",
+   "rows": [
+    [
+     "San Francisco, CA",
+     0.5424499431669144
+    ],
+    [
+     "Los Angeles, CA",
+     0.1282711508145034
+    ],
+    [
+     "Chicago, IL",
+     0.24844681714588993
+    ],
+    [
+     "Montgomery County, MD",
+     0.12024778331106523
+    ]
+   ]
+  }
+ ],
+ "skills": [
+  "measure-filter",
+  "group-by"
+ ],
+ "tier": 2,
+ "notes": "count(days_apply_to_issue = 0) / count(days_apply_to_issue) over permits issued in 2025; keep shares above 0.10. Four jurisdictions; next highest is New Orleans at about 9.4%. A missing span is not a same-day issue. Philadelphia (in the original data, not in the public data) published no filing dates, so it never entered this answer: the gold is unchanged.",
+ "canary": "OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37"
+}

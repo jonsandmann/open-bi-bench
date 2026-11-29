@@ -1,0 +1,9 @@
+{
+ "hf_repo": "jonsandmann/city-finances",
+ "revision": "4fe81fc5bd6cac96296e327cbf4702ebbaf11005",
+ "license": "CC0 1.0 public domain dedication: figures read from each city's public audited annual financial report (ACFR) and US Census Bureau population estimates (public domain)",
+ "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "files": [
+  {"path": "data/city_finances.parquet", "sha256": "6fbb97502da0fd07d550ba066169e17a4948c784f9c226a7cf912ec89f1c49be", "size": 65265}
+ ]
+}

@@ -1,0 +1,33 @@
+table Location
+
+	column 'Location Key'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Location Key
+
+	column Town
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Town
+
+	column District
+		dataType: string
+		summarizeBy: none
+		sourceColumn: District
+
+	column County
+		dataType: string
+		summarizeBy: none
+		sourceColumn: County
+
+	partition Location = m
+		mode: import
+		source =
+			let
+				Source = PricePaid,
+				Picked = Table.SelectColumns(Source, {"Location Key", "Town", "District", "County"}),
+				Distinct = Table.Distinct(Picked, {"Location Key"})
+			in
+				Distinct

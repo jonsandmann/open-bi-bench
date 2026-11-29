@@ -1,0 +1,36 @@
+table Duration
+
+	column 'Duration Code'
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		sourceColumn: Duration Code
+
+	column Duration
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Duration
+		sortByColumn: 'Duration Sort'
+
+	column 'Duration Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Duration Sort
+
+	partition Duration = m
+		mode: import
+		source =
+			let
+				Source = #table(
+					type table [Duration Code = text, Duration = text, Duration Sort = Int64.Type],
+					{
+						{"F", "Freehold", 1},
+						{"L", "Leasehold", 2},
+						{"U", "Unknown", 3}
+					}
+				)
+			in
+				Source

@@ -1,0 +1,172 @@
+table 'Fact Item'
+
+	measure 'Agenda Items' = COUNTROWS ( 'Fact Item' )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Decided Items' = CALCULATE ( [Agenda Items], KEEPFILTERS ( 'Fact Item'[Decided] = 1 ) )
+		formatString: #,0
+		displayFolder: Volume
+
+	measure 'Items with Roll Call' = CALCULATE ( [Agenda Items], KEEPFILTERS ( NOT ISBLANK ( 'Fact Item'[Roll Call Key] ) ) )
+		formatString: #,0
+		displayFolder: Roll Calls
+
+	measure 'Roll Calls' = DISTINCTCOUNTNOBLANK ( 'Fact Item'[Roll Call Key] )
+		formatString: #,0
+		displayFolder: Roll Calls
+
+	measure 'Unanimous Items' = CALCULATE ( [Items with Roll Call], KEEPFILTERS ( 'Fact Item'[Unanimous] = 1 ) )
+		formatString: #,0
+		displayFolder: Roll Calls
+
+	measure 'Unanimous Share per Item' = DIVIDE ( COALESCE ( [Unanimous Items], 0 ), [Items with Roll Call] )
+		formatString: 0.0%
+		displayFolder: Roll Calls
+
+	measure 'Unanimous Roll Calls' = CALCULATE ( [Roll Calls], KEEPFILTERS ( 'Fact Item'[Unanimous] = 1 ) )
+		formatString: #,0
+		displayFolder: Roll Calls
+
+	measure 'Unanimous Share per Roll Call' = DIVIDE ( COALESCE ( [Unanimous Roll Calls], 0 ), [Roll Calls] )
+		formatString: 0.0%
+		displayFolder: Roll Calls
+
+	measure 'Share of Roll-Call Items in Blocks' = DIVIDE ( COALESCE ( CALCULATE ( [Items with Roll Call], KEEPFILTERS ( 'Fact Item'[Block Size] > 1 ) ), 0 ), [Items with Roll Call] )
+		formatString: 0.0%
+		displayFolder: Roll Calls
+
+	measure 'Own-Vote Roll Calls' = CALCULATE ( [Items with Roll Call], KEEPFILTERS ( 'Fact Item'[Block Size] = 1 ) )
+		formatString: #,0
+		displayFolder: Roll Calls
+
+	measure 'Split Share of Own Votes' = DIVIDE ( COALESCE ( CALCULATE ( [Own-Vote Roll Calls], KEEPFILTERS ( 'Fact Item'[Unanimous] = 0 ) ), 0 ), [Own-Vote Roll Calls] )
+		formatString: 0.0%
+		displayFolder: Roll Calls
+
+	measure 'Consent Items' = CALCULATE ( [Decided Items], KEEPFILTERS ( 'Fact Item'[Consent] = 1 ) )
+		formatString: #,0
+		displayFolder: Consent
+
+	measure 'Consent Share of Decided' = DIVIDE ( COALESCE ( [Consent Items], 0 ), [Decided Items] )
+		formatString: 0.0%
+		displayFolder: Consent
+
+	measure 'Unanimous Share on Consent' = CALCULATE ( [Unanimous Share per Item], KEEPFILTERS ( 'Fact Item'[Consent] = 1 ) )
+		formatString: 0.0%
+		displayFolder: Consent
+
+	measure 'Unanimous Share off Consent' = CALCULATE ( [Unanimous Share per Item], KEEPFILTERS ( 'Fact Item'[Consent] = 0 ) )
+		formatString: 0.0%
+		displayFolder: Consent
+
+	measure 'Decided Dollars' = SUM ( 'Fact Item'[Money Counted] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Money
+
+	measure 'Items with Dollar Figure' = CALCULATE ( [Agenda Items], KEEPFILTERS ( NOT ISBLANK ( 'Fact Item'[Money Counted] ) ) )
+		formatString: #,0
+		displayFolder: Money
+
+	measure 'Median Dollar Figure' = MEDIAN ( 'Fact Item'[Money Counted] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Money
+
+	measure Attribution = "City council meeting records from each city's Legistar public Web API (Seattle, Bellevue, Oakland, Boston, Madison, Denver, Phoenix, San José), 24 Nov 2025 to 24 Nov 2026, full council only. Joined by our data factory."
+		formatString: @
+		displayFolder: About
+
+	column 'Item Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Item Key
+
+	column City
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'Meeting Date'
+		isAvailableInMdx: false
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		summarizeBy: none
+		sourceColumn: Meeting Date
+
+	column Topic
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Topic
+
+	column Decided
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Decided
+
+	column Consent
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Consent
+
+	column 'Money USD'
+		isAvailableInMdx: false
+		dataType: decimal
+		formatString: \$#,0;(\$#,0);\$#,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Money USD
+
+	column 'Money Counted'
+		isAvailableInMdx: false
+		dataType: decimal
+		formatString: \$#,0;(\$#,0);\$#,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Money Counted
+
+	column 'Roll Call Key'
+		isAvailableInMdx: false
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Roll Call Key
+
+	column 'Block Size'
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Block Size
+
+	column Unanimous
+		isAvailableInMdx: false
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Unanimous
+
+	partition 'Fact Item' = m
+		mode: import
+		source =
+				let
+					Raw = Parquet.Document(CouncilFiles{[Name = "items.parquet"]}[Content]),
+					Kept = Table.SelectColumns(Raw, {"item_key", "city", "meeting_date", "topic", "decided", "consent", "money_usd", "money_counted", "roll_call_key", "block_size", "unanimous"}),
+					Renamed = Table.RenameColumns(Kept, {{"item_key", "Item Key"}, {"city", "City"}, {"meeting_date", "Meeting Date"}, {"topic", "Topic"}, {"decided", "Decided"}, {"consent", "Consent"}, {"money_usd", "Money USD"}, {"money_counted", "Money Counted"}, {"roll_call_key", "Roll Call Key"}, {"block_size", "Block Size"}, {"unanimous", "Unanimous"}}),
+					Typed = Table.TransformColumnTypes(Renamed, {{"Item Key", type text}, {"City", type text}, {"Meeting Date", type date}, {"Topic", type text}, {"Decided", Int64.Type}, {"Consent", Int64.Type}, {"Money USD", Currency.Type}, {"Money Counted", Currency.Type}, {"Roll Call Key", type text}, {"Block Size", Int64.Type}, {"Unanimous", Int64.Type}})
+				in
+					Typed
