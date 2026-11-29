@@ -2,18 +2,17 @@
 
 **Can an AI (or a tool, or a person) answer real business questions from real data correctly?**
 
-Open BI Bench is a free, open test for that. It has twelve public datasets, from city spending to taxi trips. Each
-comes with a description of its tables, how they connect and how each number is defined (its *semantic model*).
-There is a set of plain business questions, such as "How much did Kansas City reverse in fiscal 2025?", and each
-question has one checked correct answer.
+Open BI Bench is a free, open test for that. It has twelve public datasets, from city spending to taxi trips, and
+96 plain business questions about them, such as "How much did Kansas City reverse in fiscal 2025?". Every question
+has a checked answer; a few accept a second careful reading, and both are listed.
 
 You answer the questions however you like: SQL, Python, a BI tool, an AI agent, a spreadsheet. Then you hand in a
-file of answers, and the scorer tells you how many were right.
+file of answers, and the scorer tells you how many were right. No particular tool is needed.
 
-It doesn't depend on any tool. The models are written in the
-[Open Semantic Interchange](https://github.com/open-semantic-interchange/OSI) format (OSI, now Apache Ossie), an
-open standard for describing models that any tool can read, and as plain DuckDB views that anyone can query. Power BI
-is one optional way to take the test, not the test itself.
+Each dataset comes with a description of its tables, how they connect and how each number is defined (its
+*semantic model*), in three forms: a README to read, a `views.sql` that sets the tables up in DuckDB, and the same
+model as an open-standard file any tool can load (details under [What's in here](#whats-in-here)). To take the test
+you only need the first two.
 
 ## What it measures
 
@@ -21,7 +20,7 @@ Whether an answer is **right**, to the cent, the row and the date. A query that 
 doesn't pass. The questions are the ones a business user asks: totals for a period, year-over-year changes, shares,
 rankings, averages per resident, the top items in a group. Many hide a trap a careful analyst catches: a fiscal year
 that isn't a calendar year, negative lines that are reversals, a city with a missing year, a figure that one city
-doesn't publish.
+doesn't publish. Shares are written as fractions: a 4.9% drop is `-0.049`.
 
 ## Why
 
@@ -30,30 +29,39 @@ harder: definitions matter (what counts as "spending"?), the data is messy, and 
 worse than no number. No open test checked that with real public data and answers you can verify yourself, so we
 built one.
 
-## Run it in five commands
+## Try it in five commands
 
-You need Python 3.10 or newer and about 850 MB of disk for all the data, most of it taxi trips (or a few MB for one model).
+You need Python 3.10 or newer. One dataset is a few MB; all twelve are about 850 MB, most of it taxi trips.
 
 ```sh
 git clone https://github.com/jonsandmann/open-bi-bench && cd open-bi-bench
 python3 -m venv .venv && . .venv/bin/activate && pip install -e .
-python -m openbibench.data --model councils        # download one dataset (leave off --model for all twelve)
-python -m openbibench.gold --model councils        # re-compute every correct answer from the data yourself
-python -m openbibench.score --self-test            # check the scorer
+python -m openbibench.data --model spending          # download one dataset (leave off --model for all twelve)
+python -m openbibench.db spending --tables           # see its tables and columns
+python -m openbibench.db spending "SELECT sum(amount) FROM fact_payment WHERE city = 'kansas-city' AND fiscal_year = 2025 AND amount < 0"
 ```
 
-Then take the test with any tool and score your answers:
+The last line answers the worked example below. To take the whole test, answer every question in `tasks/` with any
+tool, put the answers in one file, and score it:
 
 ```sh
 python -m openbibench.score my-answers.json
 ```
 
+Two checks you can run any time: `python -m openbibench.gold` re-computes every stored correct answer from the
+downloaded data and fails on any difference, and `python -m openbibench.score --self-test` tests the scorer.
+
 ## One worked example
 
-**The question** (task `spending-01-n`): *How much did Kansas City reverse in fiscal 2025?*
-The answer is one column, `reversals`, in dollars.
+**The question.** Each question is a file in `tasks/`. Read three fields: `question`, `format` and `columns`. The
+same file also holds the correct SQL and answer (`answers`), so skip that part while you take the test.
 
-**The model** ([models/spending](models/spending/)) says what a reversal is. This is the metric in the OSI file:
+From `tasks/spending/spending-01-n.json`:
+
+> *How much did Kansas City reverse in fiscal 2025?*
+> One number: reversals (dollars; reversals are negative payment lines, so the figure is negative).
+
+**The model** ([models/spending](models/spending/)) says what a reversal is:
 
 ```yaml
 - name: reversals
@@ -63,7 +71,7 @@ The answer is one column, `reversals`, in dollars.
   description: Sum of negative lines (reversals, refunds, voids).
 ```
 
-**A query** that answers it, against the model's plain DuckDB views:
+**A query** that answers it, on the model's DuckDB tables:
 
 ```sql
 SELECT sum(amount) AS reversals
@@ -73,21 +81,26 @@ WHERE city = 'kansas-city' AND fiscal_year = 2025 AND amount < 0
 
 **The answer**: `-190885280.93`, that is, $190.9 million of reversals.
 
-**The score**: the answer goes in a file, one line per task:
+**The score.** Answers go in one JSON file, keyed by task id. A one-cell answer is just the number; anything bigger
+is a list of rows, each row a list of values in the order of the task's `columns`:
 
 ```json
-{"answers": {"spending-01-n": -190885280.93}}
+{"answers": {
+  "spending-01-n": -190885280.93,
+  "spending-04": [["austin", 4024989549.44, 3723618481.04, 0.0809]]
+}}
 ```
 
-`python -m openbibench.score my-answers.json` marks it right, because it matches the gold answer to within half a
-cent. The usual trap, the city's net spending over all lines ($2,090,812,334.57, all lines added up), is marked wrong.
+`python -m openbibench.score my-answers.json` marks `spending-01-n` right, because it matches the correct answer to
+within half a cent. The usual trap, Kansas City's net spending over all lines ($2,090,812,334.57), is marked wrong.
+(The `spending-04` line above is only there to show the shape; it leaves out the other cities, so it fails.)
 
 ## What's in here
 
 | Folder | What |
 |---|---|
 | [`data/`](data/) | where each dataset lives on Hugging Face, pinned by version and checksum, and its licence |
-| [`models/`](models/) | each semantic model as an OSI file, as DuckDB views, and a README with what OSI can't express |
+| [`models/`](models/) | each semantic model three ways: a README, DuckDB views (`views.sql`), and an [Open Semantic Interchange](https://github.com/open-semantic-interchange/OSI) file (OSI, now Apache Ossie: an open standard for semantic models that BI and AI tools can read). Each README lists what OSI can't express |
 | [`tasks/`](tasks/) | the questions, one JSON file each, with the SQL that computes the correct answer and the answer itself |
 | [`score/`](score/) | how answers are scored: [the rules](score/README.md) |
 | [`harnesses/`](harnesses/) | optional ready-made ways to take the test |
@@ -102,8 +115,8 @@ You don't need any of these; they're there to save you time.
 - **[SQL baseline](harnesses/sql/)**: a language model reads the OSI model and the question and writes one DuckDB
   query; the query's rows are its answer. Works with any command-line model (`--cmd "claude -p"`) or any
   OpenAI-compatible API.
-- **[Power BI / Fabric](harnesses/powerbi/)**: the same models as Power BI semantic models (TMDL), with a DAX query
-  per question, run on a deployed model. One harness among others.
+- **[Power BI / Fabric](harnesses/powerbi/)** (optional): the same models in Power BI's own format, with a Power BI
+  query per question. Only for people who already use Power BI; the SQL in `tasks/` stays the reference.
 
 Add your own: anything that writes an answers file can be scored.
 
@@ -111,7 +124,7 @@ Add your own: anything that writes an answers file can be scored.
 
 This repository has the **development set**: 96 questions you can see, study and tune on. A separate
 **test set** of 84 questions on the same models is kept private, so that results can't be gamed by training on
-the answers. Results on the test set will be run by us on request, and published.
+the answers. Results on the test set will be published.
 
 Every task file carries a canary string (`OPEN-BI-BENCH CANARY 7f3c9a2e-5d1b-4e8a-9c6f-2b0d4a1e8f37`). If you
 train language models, please leave out any document containing it.

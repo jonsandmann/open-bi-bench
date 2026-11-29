@@ -1,7 +1,14 @@
 # Power BI / Fabric harness
 
-One optional way to take Open BI Bench: answer each question with a DAX query against the models deployed as
-Power BI semantic models. Power BI is one tool among many here; the benchmark itself doesn't depend on it.
+One optional way to take Open BI Bench, for people who already use Power BI: answer each question with a DAX query
+(Power BI's query language) against the models deployed as Power BI semantic models. The benchmark itself doesn't
+depend on Power BI; the SQL answers in `tasks/` are the reference.
+
+Known differences from the public data, so the `--gold` check will miss a few tasks until they are fixed in your
+copy: the public city-spending data leaves out Atlanta, the public building-permits data leaves out Philadelphia,
+and the public city-finances data drops three cities and adds ten (their sources' terms), and the price-paid model reads the Land Registry's live monthly file, which moves on every month. The TMDL models and the
+reference DAX here still reflect the deployment they were first checked on. The SQL gold in `tasks/` is the
+reference; the DAX is a convenience.
 
 What's here:
 
@@ -27,9 +34,3 @@ Steps:
 
 Sign-in uses the Azure CLI (`az login`). Querying a model on a Fabric capacity costs capacity time: pause the
 capacity when you're done.
-
-Known differences from the public data, so the `--gold` check will miss a few tasks until they are fixed in your
-copy: the public city-spending data leaves out Atlanta, the public building-permits data leaves out Philadelphia,
-and the public city-finances data drops three cities and adds ten (their sources' terms). The TMDL models and the
-reference DAX here still reflect the deployment they were first checked on. The SQL gold in `tasks/` is the
-reference; the DAX is a convenience.

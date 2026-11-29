@@ -45,7 +45,7 @@ permit with no filing-to-issue span is never a same-day issue.
 | `units_in_200_plus_permits` | Housing units on permits of 200 or more units. The numerator of Share of units in 200+ permits. | `SUM(housing_units_contribution) FILTER (WHERE units_added >= 200)` |
 | `share_of_units_in_200_plus_permits` | Share of Housing Units that sit on permits of 200 or more units (towers). New York 41% in 2023–2025; Los Angeles 4%. | `SUM(housing_units_contribution) FILTER (WHERE units_added >= 200) / NULLIF(SUM(housing_units_contribution), 0)` |
 | `median_days_apply_to_issue` | Median calendar days from application to issue for rows that have both dates and issue on or after apply. FINDINGS.md reports this on new residential by issue year. | `MEDIAN(days_apply_to_issue)` |
-| `same_day_issue_share` | Share of permits in context issued the same day they were filed (Days Apply To Issue == 0), over permits that have both dates. Uses == because in DAX BLANK = 0 is true: permits with no apply-to-issue span must not count as same-day. | `COUNT(*) FILTER (WHERE days_apply_to_issue = 0) / NULLIF(COUNT(*) FILTER (WHERE days_apply_to_issue IS NOT NULL), 0)` |
+| `same_day_issue_share` | Share of permits in context issued the same day they were filed (Days Apply To Issue == 0), over permits that have both dates. Permits with no apply-to-issue span don't count as same-day. | `COUNT(*) FILTER (WHERE days_apply_to_issue = 0) / NULLIF(COUNT(*) FILTER (WHERE days_apply_to_issue IS NOT NULL), 0)` |
 | `valuation_usd` | Declared job value, US dollars, excluding Austin (the field is copied onto trades and is unusable) and values outside 1 .. 2 billion (NYC $1,000 placeholders and a handful of overflows). Self-declared and nominal; within-city trends are sounder than cross-city levels. | `SUM(valuation_usable)` |
 | `new_construction_valuation` | New-construction declared value: Valuation USD on new residential and new non-residential only. | `SUM(valuation_usable) FILTER (WHERE category_key IN ('new_residential', 'new_nonresidential'))` |
 | `last_issue_date` | Last issue date in context, used by the prior-year measures. | `MAX(issued_date)` |
@@ -54,8 +54,8 @@ permit with no filing-to-issue span is never a same-day issue.
 
 ## What OSI can't express here
 
-Six of the original model's 17 measures have no OSI SQL. They are kept in the OSI file with their original
-Power BI formula only, and the reason:
+Six of the original model's 17 measures have no OSI SQL, so they are left out of the OSI file. What they did, and
+how to get the same figure by hand:
 
 - **Prior year and year-over-year** (`permits_prior_year`, `permits_yoy_pct`, `housing_units_prior_year`,
   `housing_units_yoy_pct`): these shift the date filter back one year, up to the last issue date loaded. OSI has no
